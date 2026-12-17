@@ -10,7 +10,7 @@ window.addEventListener('load', () => setTimeout(async () => {
     const F = App.Ficha;
     for (let i = 0; i < 100 && !F.ready; i++) await W(50);
     let asked = '', answer = true;
-    window.confirm = (m) => { asked = m; return answer; };
+    App.Dialog.confirm = async (o) => { asked = (o.title || '') + ' ' + (o.text || ''); return answer; }; // Plano 85
     const bar = () => $('.fp-sheetbar');
     const n = () => Object.keys(F.actors).length;
     // Genérica: barra no topo

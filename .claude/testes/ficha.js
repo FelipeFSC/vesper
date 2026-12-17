@@ -130,9 +130,9 @@ window.addEventListener('load', () => setTimeout(async () => {
     // Duplicar ficha e excluir a cópia
     $('.fp-sheetbar [data-fa="dup"]').click(); await W(20);
     ok(Object.keys(F.actors).length === 2 && F.actors[F.sel].name === 'Lyra (cópia)', 'duplicar ficha');
-    const oc = window.confirm; window.confirm = () => true;
+    const oc = App.Dialog.confirm; App.Dialog.confirm = async () => true;
     $('.fp-sheetbar [data-fa="del"]').click(); await W(20);
-    window.confirm = oc;
+    App.Dialog.confirm = oc;
     ok(Object.keys(F.actors).length === 1 && !F.sel && $('.fp-empty'), 'excluir ficha');
     F.select(a.id); await W(20);
 

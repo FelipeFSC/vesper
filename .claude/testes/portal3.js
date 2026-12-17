@@ -26,7 +26,7 @@ window.addEventListener('load', () => setTimeout(async () => {
     const sel = (t) => { B.selectObj('trigger', t); UI.refresh(); B.render(); };
     const at = (id, scId) => { const t = (S.state.scenes[scId || sid].tokens || {})[id]; return t ? '(' + t.x / g + ', ' + t.y / g + ')' : 'fora'; };
     let asks = [];
-    window.confirm = (m) => { asks.push(m); return window.__yes !== false; };
+    App.Dialog.confirm = async (o) => { asks.push((o.text || o.title || '')); return window.__yes !== false; }; // Plano 85
 
     // 1) dois portais no mesmo mapa, cada um com a sua forma; sem ligação não leva a lugar nenhum
     const A = B.addTrigger(sc(), { shape: 'rect', pts: [[9 * g, 2 * g], [10 * g, 2 * g], [10 * g, 3 * g], [9 * g, 3 * g]], portal: true, name: 'Porta azul' });
@@ -92,10 +92,10 @@ window.addEventListener('load', () => setTimeout(async () => {
     // 6) religar a um portal que já está ligado: pergunta; "não" mantém, "sim" desfaz a anterior
     sel(tr(C.id)); await W(60);
     asks = []; window.__yes = false;
-    UI.linkPortals(sid, C.id, sid, A.id);
+    await UI.linkPortals(sid, C.id, sid, A.id);
     log.push(`religar a Escada na Porta azul (já ligadas): perguntou ${asks.length}x · "${(asks[0] || '').slice(0, 60)}…" · respondeu não: C continua na escada de baixo = ${(TG.portalPartner(sc(), tr(C.id)) || { tr: {} }).tr.id === D.id}`);
     asks = []; window.__yes = true;
-    UI.linkPortals(sid, C.id, sid, A.id);
+    await UI.linkPortals(sid, C.id, sid, A.id);
     log.push(`respondeu sim: C → "${TG.portalPartner(sc(), tr(C.id)).tr.name}" · A → "${TG.portalPartner(sc(), tr(A.id)).tr.name}" · vermelha solta = ${!TG.portalPartner(sc(), tr(Bq.id))} · escada de baixo solta = ${!TG.portalPartner(S.state.scenes[sub.id], tr(D.id, sub.id))}`);
     // 7) desfazer pelo painel e apagar um ligado
     sel(tr(C.id)); await W(60);

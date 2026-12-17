@@ -2,10 +2,10 @@
 // #shot = foto da aba Escolhas do Wizard; #shotclasse, #shotatrib, #shotmagias, #shotresumo, #shotup = foto daquela etapa
 window.addEventListener('error', (e) => { (window.__err = window.__err || []).push(String(e.message)); });
 window.addEventListener('unhandledrejection', (e) => { (window.__err = window.__err || []).push('promise: ' + String(e.reason && e.reason.message || e.reason)); });
-window.confirm = () => true;
+window.addEventListener('DOMContentLoaded', () => { App.Dialog.confirm = async () => true; }); // Plano 85: a modal do sistema responde sim
 window.addEventListener('load', () => setTimeout(async () => {
   const log = [], W = (ms) => new Promise((r) => setTimeout(r, ms)), $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
-  const F = App.Ficha, A5 = App.Assist5e, ok = (c, m) => { if (!c) (window.__err = window.__err || []).push('FALHOU: ' + m); };
+  const F = App.Ficha, A5 = App.Assist5e, U5 = App.U, ok = (c, m) => { if (!c) (window.__err = window.__err || []).push('FALHOU: ' + m); };
   const flush = () => document.body.setAttribute('data-log', JSON.stringify(log.concat('erros: ' + JSON.stringify(window.__err || []))));
   log.push = (...x) => { Array.prototype.push.apply(log, x); flush(); return log.length; };
   const change = async (el, v, what) => { ok(el, 'campo ' + (what || v)); if (!el) return; el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); await W(40); };
@@ -39,11 +39,20 @@ window.addEventListener('load', () => setTimeout(async () => {
     }
     await step('regras');
     await change($('[data-f="a5-ed"]'), '2024', 'edição 2024');
-    await change($('[data-f="a5-name"]'), 'Lia Folhaverde');
+    ok(!$('[data-f="a5-name"]'), 'nome não fica na etapa Regras');
     await change($('[data-f="a5-level"]'), '5');
     await step('classe');
+    // Plano 84: sem classe, a grade de cartões com as ilustrações
+    const cards = $$('.a5-v-grid .a5-item');
+    ok(cards.length >= 12, 'grade de classes: ' + cards.length);
+    const wizCard = $('.a5-v-grid .a5-item[data-id="wizard-xphb"] .a5-art');
+    ok(wizCard && /ClassesDefault/.test(wizCard.style.backgroundImage) && !wizCard.classList.contains('none'), 'Wizard com a ilustração local');
+    const artCard = $('.a5-v-grid .a5-item[data-id="artificer-efa"] .a5-art') || $('.a5-v-grid .a5-item[data-id^="artificer"] .a5-art');
+    log.push('Artífice: ' + (artCard ? (artCard.querySelector('img') ? 'imagem do 5etools' : artCard.classList.contains('none') ? 'sem imagem (ícone)' : '?') : 'fora da lista'));
     await click('.a5-item[data-id="barbarian-xphb"]', 'Barbarian 2024');
     const color = (sel) => getComputedStyle($(sel)).color;
+    ok($('.a5-hero[data-hero="classes"] .a5-hero-fig') && $('.a5-v-cards .a5-item.on[data-id="barbarian-xphb"]'), 'banner com a ilustração e coluna de cartões');
+    ok($('[data-step="classe"] small')?.textContent === 'Barbarian', 'etapa mostra a classe escolhida');
     ok($('.a5-features-title')?.textContent === 'Características de Barbarian até o nível 5', 'título dinâmico das características');
     ok($('.a5-subtitle')?.textContent === 'Barbarian Subclass (nível 3)', 'título da subclasse');
     ok(color('.a5-features-title') === 'rgb(217, 164, 65)', 'características amarelas');
@@ -179,8 +188,56 @@ window.addEventListener('load', () => setTimeout(async () => {
     await step('equip');
     for (let i = 0; i < 300 && !$('[data-eq]'); i++) await W(50);
     await click('[data-eq="cls0=A"]', 'pacote A da classe'); await click('[data-eq="bg0=A"]', 'pacote A do antecedente');
+    // ===== Plano 84: Aparência =====
+    await step('aparencia');
+    await change($('[data-f="a5-name"]'), 'Lia Folhaverde');
+    ok($('.a5-steps-who b')?.textContent === 'Lia Folhaverde', 'nome no topo das etapas');
+    const cv = document.createElement('canvas'); cv.width = 600; cv.height = 900;
+    const g = cv.getContext('2d'); g.fillStyle = '#7a2b2b'; g.fillRect(0, 0, 600, 900); g.fillStyle = '#f0c040'; g.beginPath(); g.arc(300, 260, 120, 0, 7); g.fill();
+    const artFile = new File([await new Promise((r) => cv.toBlob(r, 'image/png'))], 'lia.png', { type: 'image/png' });
+    const drop = (f) => { const dt = new DataTransfer(); dt.items.add(f); $('[data-look="art"]').dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true })); };
+    const idle = async () => { await W(60); for (let i = 0; i < 200 && A5.look && (A5.look.busy || !A5.look.art); i++) await W(50); await W(60); };
+    drop(artFile); await idle();
+    ok(A5.look.art && A5.look.img && A5.look.imgFromArt && A5.look.artCrop, 'arte solta: imagem do personagem e token recortado dela');
+    ok($('.a5-look-bg') && $('.a5-steps-tok img') && $('.a5-look-tok .a5-tok img'), 'prévias da arte e do token');
+    const art1 = A5.look.art;
+    await click('[data-look-act="class-art"]', 'usar a ilustração da classe'); await idle();
+    ok(A5.look.art && A5.look.art !== art1 && A5.look.imgFromArt, 'ilustração do Wizard virou a imagem do personagem');
+    await click('[data-look-act="art-remove"]', 'remover a arte');
+    ok(!A5.look.art && !A5.look.img && $('.a5-look-empty'), 'remover a arte tira o token recortado dela');
+    drop(artFile); await idle();
+    ok(A5.look.art && A5.look.img, 'arte de volta');
+    // Mesmas opções de token da ficha na mesa: 3D, tamanho, cor, imagem no tabuleiro, enquadramento 0–60
+    ok($('[data-f="a5-tok-size"]') && $('[data-f="a5-tok-color"]') && $('[data-f="a5-img-style"]') && $('[data-look-act="t3"]') && $('[data-look-act="crop"]') && $('[data-look-act="tok"]') && $('[data-look-act="tok-remove"]'), 'opções do token iguais às da mesa');
+    ok($('[data-f="a5-art-y"]')?.max === '60', 'enquadramento de 0 a 60, como na mesa');
+    await change($('[data-f="a5-tok-size"]'), '2', 'tamanho 2×2');
+    await change($('[data-f="a5-tok-color"]'), '#aa3344', 'cor do token');
+    const cut = document.createElement('canvas'); cut.width = 500; cut.height = 700;
+    const cg = cut.getContext('2d'); cg.clearRect(0, 0, 500, 700); cg.fillStyle = '#d9b08c'; cg.beginPath(); cg.arc(250, 220, 110, 0, 7); cg.fill(); cg.fillStyle = '#1b1b22'; cg.fillRect(130, 330, 240, 370);
+    const cutFile = new File([await new Promise((r) => cut.toBlob(r, 'image/png'))], 'lia-sem-fundo.png', { type: 'image/png' });
+    await click('[data-look-act="t3"]', 'Montar token 3D');
+    for (let i = 0; i < 100 && !$('.t3-modal [data-t3="cutout"]'); i++) await W(50);
+    ok($('.t3-modal [data-t3="art"].on'), 'token 3D começa com a imagem do personagem de fundo');
+    const pf = U5.pickFile; U5.pickFile = async () => cutFile;
+    $('.t3-modal [data-t3="cutout"]').click();
+    for (let i = 0; i < 100 && !$('.t3-modal [data-t3="size"]'); i++) await W(50);
+    U5.pickFile = pf;
+    $('.t3-modal [data-t3="gold"]').click(); await W(80);
+    $('.t3-modal [data-t3="ok"]').click();
+    for (let i = 0; i < 100 && !(A5.look.imgStyle === 'pop' && A5.look.token3d); i++) await W(50);
+    await W(100);
+    ok(A5.look.imgStyle === 'pop' && A5.look.token3d && A5.look.token3d.frame === 'gold' && A5.look.token3d.cutout && !A5.look.imgFromArt, 'token 3D montado no assistente');
+    ok(/Token 3D/.test($('[data-look="tok-txt"]').textContent) && /Ajustar token 3D/.test($('[data-look-act="t3"]').textContent) && $('.a5-look-tok .a5-tok.ready'), 'Aparência mostra Token 3D e Ajustar');
     await step('resumo');
     junk('resumo');
+    for (let i = 0; i < 200 && !$('.a5-sheet .f5'); i++) await W(50);
+    await W(300);
+    const sheet = $('.a5-sheet .f5');
+    ok(sheet && $('.a5-sheet .sa-bg') && $('.a5-sheet .f5-top .a5-tok img'), 'Resumo com a ficha completa, a arte e o token');
+    ok(!$('.a5-sheet [data-act="level-up"]') && !$('.a5-sheet [data-act="assist"]') && $('.a5-sheet .f5-name')?.disabled, 'ficha do Resumo só para leitura');
+    const prevAc = $('.a5-sheet [data-box="ac"] b')?.textContent;
+    const tabBtn = [...$$('.a5-sheet button')].find((b) => /Magias/.test(b.textContent));
+    if (tabBtn) { tabBtn.click(); await W(80); ok($('.a5-sheet .f5-spell'), 'aba Magias da prévia abre'); }
     const W1 = A5.warnings();
     log.push('avisos no resumo: ' + JSON.stringify(W1));
     ok(!Object.keys(W1).length, 'sem avisos');
@@ -188,6 +245,10 @@ window.addEventListener('load', () => setTimeout(async () => {
     await click('[data-act="finish"]', 'Criar ficha'); await W(400);
     let a = Object.values(F.actors).find((x) => x.name === 'Lia Folhaverde');
     ok(a && a.sistema === '5e', 'ficha criada pelo assistente');
+    ok(a.art && a.img && F.assets[a.art] && F.assets[a.img], 'ficha nasce com a imagem do personagem e o token');
+    ok(a.imgStyle === 'pop' && a.token3d && a.token3d.frame === 'gold' && F.assets[a.token3d.cutout] && !/^a5img_/.test(a.token3d.cutout), 'token 3D guardado com as escolhas (dá para ajustar depois)');
+    ok(a.size === 2 && a.color === '#aa3344', 'tamanho e cor do token: ' + a.size + ' ' + a.color);
+    ok(String(App.Regras5e.calc(a).ac) === prevAc, 'CA do Resumo igual à da ficha: ' + prevAc);
     let d = a.dnd5e, c = App.Regras5e.calc(a);
     ok(d.classes[0].name === 'Wizard' && d.classes[0].level === 5 && d.classes[0].sub && d.classes[0].sub.name === 'Evoker', 'Wizard 5 Evoker');
     ok(c.hpMax === 6 + 4 * 4 + 2 * 5 && a.bars[0].value === c.hpMax, 'PV 32 e cheio: ' + c.hpMax + ' / ' + a.bars[0].value);
@@ -206,13 +267,17 @@ window.addEventListener('load', () => setTimeout(async () => {
     await click('[data-act="level-up"]', 'Subir de nível');
     for (let i = 0; i < 200 && !$('.a5-steps'); i++) await W(50);
     ok(A5.st.mode === 'up' && A5.st.fromLevel === 5 && A5.st.level === 6, 'subir 5 → 6');
-    ok(!$('[data-step="especie"]') && !$('[data-step="equip"]'), 'sem espécie, antecedente e equipamento ao subir');
+    ok(!$('[data-step="especie"]') && !$('[data-step="equip"]') && !$('[data-step="aparencia"]'), 'sem espécie, antecedente, equipamento e aparência ao subir');
     log.push('escolhas no nível 6: ' + A5.needs().map((x) => x.key).join(', ') + ' · avisos ' + JSON.stringify(A5.warnings()));
     await step('magias');
     const sec2 = $$('.a5-pane .f5-sec').filter((s) => s.querySelector('.a5-spell-list'));
     const prepSec = sec2[sec2.length - 1];
     prepSec.querySelector('.a5-spell:not(.on) input').click(); await W(40);
-    if (shot === 'shotup') { await step('resumo'); await W(300); return; }
+    await step('resumo');
+    for (let i = 0; i < 100 && !$('.a5-sheet .f5'); i++) await W(50);
+    ok($('.a5-news') && $('.a5-sheet .sa-bg'), 'subir de nível: o que é novo e a ficha com a arte que já tem');
+    log.push('novo ao subir: ' + [...$$('.a5-new-chip')].map((x) => x.textContent).join(', '));
+    if (shot === 'shotup') { await W(300); return; }
     await click('[data-act="finish"]', 'Aplicar'); await W(300);
     a = F.actors[a.id]; d = a.dnd5e; c = App.Regras5e.calc(a);
     ok(d.classes[0].level === 6 && c.hpMax === 32 + 4 + 2, 'nível 6, PV 38: ' + c.hpMax);
@@ -225,7 +290,6 @@ window.addEventListener('load', () => setTimeout(async () => {
     [...$$('.fp-empty .btn')].find((b) => /personagem/i.test(b.textContent)).click(); await W(30);
     await click('[data-sys="5e-assist"]', 'passo a passo 2');
     for (let i = 0; i < 200 && !$('.a5-steps'); i++) await W(50);
-    await change($('[data-f="a5-name"]'), 'Torvin');
     await change($('[data-f="a5-ed"]'), '2014', 'edição');
     await change($('[data-f="a5-level"]'), '4');
     await step('classe'); await click('.a5-item[data-id="fighter-phb"]', 'Fighter 2014');
@@ -257,10 +321,14 @@ window.addEventListener('load', () => setTimeout(async () => {
     await change($('[data-f="a5-eqp-cls10"]'), 'longsword-phb', 'arma marcial');
     log.push('avisos do Fighter: ' + JSON.stringify(A5.warnings()));
     ok(!Object.keys(A5.warnings()).length, 'Fighter sem avisos');
+    await step('aparencia');
+    ok(!A5.look.art && !A5.look.img, 'assistente novo começa sem imagens');
+    await change($('[data-f="a5-name"]'), 'Torvin');
     await step('resumo');
     await click('[data-act="finish"]', 'Criar Torvin'); await W(400);
     a = Object.values(F.actors).find((x) => x.name === 'Torvin');
     d = a.dnd5e; c = App.Regras5e.calc(a);
+    ok(!a.art && !a.img, 'Torvin sem imagens');
     ok(d.edicao === '2014' && d.classes[0].name === 'Fighter' && d.especie.option === 'Hill', 'Torvin 2014');
     ok($$('.f5 .badge').some((badge) => badge.textContent === '5e (2014)'), 'rótulo 2014 na ficha');
     ok(d.hp.perLevel === 3, 'PV extra por nível: Dwarven Toughness 1 + Tough 2 = 3 (' + d.hp.perLevel + ')');

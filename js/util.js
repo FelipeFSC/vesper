@@ -186,5 +186,67 @@ window.App = window.App || {};
   U.menu = render;
   U.closeMenu = close;
 
+  /*
+   * Plano 85: modal do sistema no lugar de confirm(), prompt() e alert() do navegador. Vale em todas as páginas.
+   * Responde por Promise: confirm -> true/false; prompt -> texto ou null; alert -> true.
+   * Só fecha pelos botões, Esc (cancelar) ou Enter (botão em foco; num campo de texto, confirmar). Clicar fora não fecha.
+   * opts: { title, text, body (Node), icon, ok, cancel, danger, label, value, placeholder }
+   */
+  function dialog(kind, opts) {
+    const o = typeof opts === 'string' ? { text: opts } : (opts || {});
+    return new Promise((resolve) => {
+      const prev = document.activeElement;
+      const icon = o.icon || (o.danger ? 'trash-2' : kind === 'alert' ? 'triangle-alert' : 'circle-help');
+      const input = kind === 'prompt' ? h('input', { class: 'dlg-input', type: 'text', value: o.value || '', placeholder: o.placeholder || '', maxlength: o.maxlength || 80 }) : null;
+      let done = false;
+      const finish = (ok) => {
+        if (done) return;
+        done = true;
+        window.removeEventListener('keydown', onKey, true);
+        back.remove();
+        if (prev && prev.focus && document.contains(prev)) { try { prev.focus(); } catch { /* */ } }
+        resolve(kind === 'prompt' ? (ok ? input.value.trim() : null) : kind === 'alert' ? true : !!ok);
+      };
+      const okBtn = h('button', { class: 'btn ' + (o.danger ? 'danger' : 'primary'), 'data-dlg': 'ok', onclick: () => finish(true) }, o.ok || (kind === 'alert' ? 'Entendi' : 'Confirmar'));
+      const cancelBtn = kind === 'alert' ? null : h('button', { class: 'btn', 'data-dlg': 'cancel', onclick: () => finish(false) }, o.cancel || 'Cancelar');
+      const text = o.text ? String(o.text).split('\n\n').map((p) => h('p', { class: 'dlg-text' }, p)) : null;
+      const box = h('div', { class: 'modal dlg' + (o.danger ? ' dlg-danger' : o.warn || kind === 'alert' ? ' dlg-warn' : ''), role: 'alertdialog', 'aria-modal': 'true' },
+        h('div', { class: 'dlg-head' }, h('span', { class: 'dlg-ico' }, ic(icon)), h('span', { class: 'dlg-title' }, o.title || (kind === 'prompt' ? 'Digite' : 'Confirmar'))),
+        h('div', { class: 'modal-body dlg-body' }, text, o.body || null,
+          input ? h('label', { class: 'dlg-field' }, o.label ? h('span', {}, o.label) : null, input) : null),
+        h('div', { class: 'modal-foot' }, cancelBtn, okBtn));
+      const back = h('div', { class: 'modal-back dlg-back' }, box);
+      function onKey(e) {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false); return; }
+        if (e.key === 'Enter') {
+          e.preventDefault(); e.stopPropagation();
+          const a = document.activeElement;
+          if (box.contains(a) && a.matches('button, a[href]')) a.click(); else finish(true);
+          return;
+        }
+        if (e.key === 'Tab') { // o foco não sai da modal
+          const f = [...box.querySelectorAll('button, input, a[href], [tabindex]:not([tabindex="-1"])')].filter((x) => !x.disabled);
+          if (!f.length) return;
+          const i = f.indexOf(document.activeElement);
+          e.preventDefault();
+          f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
+          return;
+        }
+        if (!box.contains(e.target)) e.stopPropagation(); // atalhos da mesa não rodam com a modal aberta
+      }
+      window.addEventListener('keydown', onKey, true);
+      document.body.append(back);
+      o.onOpen && o.onOpen(finish);
+      setTimeout(() => {
+        if (input) { input.focus(); input.select(); } else (o.danger && cancelBtn ? cancelBtn : okBtn).focus();
+      }, 0);
+    });
+  }
+  App.Dialog = {
+    confirm: (o) => dialog('confirm', o),
+    prompt: (o) => dialog('prompt', o),
+    alert: (o) => dialog('alert', o),
+  };
+
   App.U = U;
 })(window.App);

@@ -107,4 +107,35 @@
     label(); wrap.append(button, menu);
     return { element: wrap, matches: (r) => selected === null || selected.has(r.source), refresh };
   };
+
+  // ---------- Plano 84: ilustrações ----------
+  // As 12 classes básicas: imagens/ClassesDefault.png (folha 4×3, funciona sem internet). Coluna e linha de cada uma.
+  D.CLASS_SHEET = 'imagens/ClassesDefault.png';
+  const TILES = { fighter: [0, 0], wizard: [1, 0], rogue: [2, 0], barbarian: [3, 0], cleric: [0, 1], paladin: [1, 1], ranger: [2, 1], druid: [3, 1], bard: [0, 2], monk: [1, 2], warlock: [2, 2], sorcerer: [3, 2] };
+  // O resto: o campo img dos cadastros (caminho no repositório de imagens do 5etools; precisa de internet, como o bestiário)
+  D.IMG_BASE = 'https://raw.githubusercontent.com/5etools-mirror-3/5etools-img/main/';
+  D.imgUrl = (p) => (p ? D.IMG_BASE + String(p).split('/').map(encodeURIComponent).join('/') : null);
+  // r = registro de classe, subclasse, espécie ou antecedente → { tile: [col, lin] } | { url } | null
+  D.artOf = (kind, r) => {
+    if (!r) return null;
+    if (kind === 'classes') { const t = TILES[String(r.name || '').toLowerCase()]; if (t) return { tile: t }; }
+    return r.img ? { url: D.imgUrl(r.img) } : null;
+  };
+  // Estilo CSS para mostrar uma ilustração da folha (o elemento recorta a célula)
+  D.tileStyle = (t) => ({ backgroundImage: 'url("' + D.CLASS_SHEET + '")', backgroundSize: '400% 300%', backgroundPosition: (t[0] * 100 / 3) + '% ' + (t[1] * 50) + '%' });
+  // A ilustração como arquivo (para virar a imagem do personagem): recorta a célula da folha ou baixa a do 5etools
+  D.artBlob = async (art) => {
+    if (!art) return null;
+    if (art.tile) {
+      const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Não achei a ilustração da classe')); i.src = D.CLASS_SHEET; });
+      const w = im.naturalWidth / 4, hh = im.naturalHeight / 3;
+      const cv = document.createElement('canvas');
+      cv.width = Math.round(w); cv.height = Math.round(hh);
+      cv.getContext('2d').drawImage(im, art.tile[0] * w, art.tile[1] * hh, w, hh, 0, 0, cv.width, cv.height);
+      return new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error('Não foi possível ler a ilustração'))), 'image/webp', 0.9));
+    }
+    const r = await fetch(art.url, { mode: 'cors' });
+    if (!r.ok) throw new Error('Ilustração não encontrada (' + r.status + ')');
+    return r.blob();
+  };
 })(window.App);

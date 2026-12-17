@@ -87,7 +87,7 @@ export function renderBestiary(w, App, { CR, SIZES, SHORT, sizeText, typeOf, ali
     if (it.mine) {
       const a = it.mine.actor;
       box.append(h('div', { class: 'bst-head' }, B.thumb(null, 72, w.imageUrls, it.mine), h('div', {}, h('h3', {}, a.name), h('div', { class: 'muted' }, 'Meu bestiário'))), acts,
-        btnI('trash-2', 'Tirar do meu bestiário', { class: 'btn small danger', onclick: go(async () => { if (confirm(`Tirar "${a.name}" do meu bestiário?`)) { await B.removeMine(it.ref.slice(5)); F.sel = null; } }) }),
+        btnI('trash-2', 'Tirar do meu bestiário', { class: 'btn small danger', onclick: go(async () => { if (await App.Dialog.confirm({ title: `Tirar "${a.name}" do meu bestiário?`, text: 'As fichas já criadas a partir dela continuam na campanha.', ok: 'Tirar do bestiário', danger: true })) { await B.removeMine(it.ref.slice(5)); F.sel = null; } }) }),
         h('pre', { class: 'bst-notes' }, a.notes || ''));
       return;
     }

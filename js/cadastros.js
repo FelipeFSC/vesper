@@ -835,10 +835,10 @@ import CatalogList from '../src/ui/CatalogList.svelte';
     render();
     setTimeout(() => { const n = $('.cd-name'); if (n) { n.focus(); n.select(); } }, 0);
   }
-  function del(r) {
+  async function del(r) {
     const t = T();
-    const msg = r._custom ? `Apagar "${r.name}"?` : `Apagar "${r.name}"? É ${t.um} ${t.one} padrão: o botão "Padrões" traz de volta.`;
-    if (!confirm(msg)) return;
+    const msg = r._custom ? 'Dá para desfazer logo depois, pelo aviso que aparece.' : `É ${t.um} ${t.one} padrão: o botão "Padrões" traz de volta.`;
+    if (!await App.Dialog.confirm({ title: `Apagar "${r.name}"?`, text: msg, ok: 'Apagar', danger: true })) return;
     const list = filtered(), i = list.findIndex((x) => x.id === r.id);
     const undo = remove(C.tab, r.id);
     const next = list[i + 1] || list[i - 1];
@@ -846,16 +846,16 @@ import CatalogList from '../src/ui/CatalogList.svelte';
     render();
     U.toast(`"${r.name}" apagado.`, 'info', 6000, { label: 'Desfazer', run: undo });
   }
-  function restoreOne(r) {
-    if (!confirm(`Desfazer as suas mudanças em "${r.name}" e voltar ao padrão?`)) return;
+  async function restoreOne(r) {
+    if (!await App.Dialog.confirm({ title: `Voltar "${r.name}" ao padrão?`, text: 'As suas mudanças neste item são desfeitas.', ok: 'Voltar ao padrão', icon: 'rotate-ccw' })) return;
     delete local(C.tab).edited[r.id];
     save(); render();
   }
-  function restoreAll() {
+  async function restoreAll() {
     const t = T(), L = local(C.tab);
     const n = Object.keys(L.edited).length + L.deleted.length;
     if (!n) { U.toast('Os padrões deste cadastro já estão como vieram.'); return; }
-    if (!confirm(`Restaurar os padrões de ${t.label}? ${Object.keys(L.edited).length} editado(s) voltam ao original e ${L.deleted.length} apagado(s) voltam. Os criados por você continuam.`)) return;
+    if (!await App.Dialog.confirm({ title: `Restaurar os padrões de ${t.label}?`, text: `${Object.keys(L.edited).length} editado(s) voltam ao original e ${L.deleted.length} apagado(s) voltam. Os criados por você continuam.`, ok: 'Restaurar padrões', icon: 'rotate-ccw' })) return;
     L.edited = {}; L.deleted = [];
     save(); render();
     U.toast('Padrões restaurados.');

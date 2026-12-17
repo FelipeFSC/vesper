@@ -370,7 +370,7 @@ import { mergePanelChange } from '../src/domain/ui-changes.ts';
     if (new URLSearchParams(location.search).has('tutorial')) msg = 'Sair do tutorial e voltar ao menu? Nada do tutorial é salvo.';
     else if (role === 'gm' && online) msg = 'Voltar ao menu fecha a mesa: os jogadores serão desconectados. A campanha fica salva.';
     else if (role === 'player') msg = 'Sair da mesa e voltar ao menu? Você pode entrar de novo com o mesmo código.';
-    if (msg && !confirm(msg)) return;
+    if (msg && !await App.Dialog.confirm({ title: role === 'player' ? 'Sair da mesa?' : 'Voltar ao menu?', text: msg, ok: role === 'player' ? 'Sair da mesa' : 'Voltar ao menu', icon: 'log-out' })) return;
     if (S().isGM() && S().state) { try { await App.Storage.save(); } catch { /* */ } }
     // Mestre volta para a tela de Histórias (Plano 33); jogador e tutorial, para o menu
     const tut = new URLSearchParams(location.search).has('tutorial');
@@ -633,9 +633,9 @@ import { mergePanelChange } from '../src/domain/ui-changes.ts';
   let partyMenu = null;
   function closePartyMenu() { if (partyMenu) { partyMenu.remove(); partyMenu = null; } }
   // Plano 37: tira o jogador da mesa (pode entrar de novo com o código); fichas e tokens dele ficam com o mestre
-  UI.removePlayer = function (pid) {
+  UI.removePlayer = async function (pid) {
     const p = S().state.players[pid];
-    if (!p || !confirm('Remover ' + p.name + ' da mesa? Ele é desconectado e sai da lista; pode entrar de novo com o código. As fichas e os tokens dele ficam com você.')) return false;
+    if (!p || !await App.Dialog.confirm({ title: 'Remover ' + p.name + ' da mesa?', text: 'Ele é desconectado e sai da lista; pode entrar de novo com o código. As fichas e os tokens dele ficam com você.', ok: 'Remover da mesa', danger: true })) return false;
     if (S().viewAs === pid) UI.setViewAs(null);
     if (App.Board.follow && App.Board.follow.pid === pid) App.Board.stopFollow();
     S().dispatch({ type: 'player.remove', id: pid });
@@ -800,6 +800,8 @@ import { mergePanelChange } from '../src/domain/ui-changes.ts';
     return { img: t.id, imgFromArt: true, artCrop: r.crop, imgStyle: null };
   }
   const actorUpd = (a, patch) => S().dispatch({ type: 'actor.update', id: a.id, patch });
+  // Plano 84: o assistente guarda as imagens da etapa Aparência por aqui
+  App.Assist5eHost = { store: async (blob) => (await App.Images.addBlob(blob)).id, src: (id) => App.Images.src(id) };
   UI.setArt = async function (a, file) {
     try {
       const r = await App.Images.add(file, App.Images.ART);
@@ -967,7 +969,7 @@ import { mergePanelChange } from '../src/domain/ui-changes.ts';
       stats: campAttrs().map((n) => ({ name: n, value: U.slug(n) === 'defesa' ? 10 : 0 })), actions: [],
       testFormula: '1d20+@valor', initFormula: '1d20', notes: '',
     };
-    if (sistema === '5e') { a.dnd5e = res ? res.d : App.Regras5e.blank(); if (!res && kind !== 'pc') a.dnd5e.npc = App.Regras5e.blankNpc(); if (res && res.name) a.name = res.name; App.Regras5e.apply(a); }
+    if (sistema === '5e') { a.dnd5e = res ? res.d : App.Regras5e.blank(); if (!res && kind !== 'pc') a.dnd5e.npc = App.Regras5e.blankNpc(); if (res && res.name) a.name = res.name; if (res && res.look) Object.assign(a, res.look); App.Regras5e.apply(a); }
     S().dispatch({ type: 'actor.add', actor: a });
     UI.openActor(a.id);
   }
@@ -1080,7 +1082,7 @@ import { mergePanelChange } from '../src/domain/ui-changes.ts';
     const st = S().state, sc = st.scenes[id];
     if (!sc) return;
     const subs = st.sceneOrder.filter((x) => st.scenes[x].parent === id);
-    if (!subs.length) { if (confirm(`Excluir a cena "${sc.name}"?`)) S().dispatch({ type: 'scene.delete', id }); return; }
+    if (!subs.length) { App.Dialog.confirm({ title: `Excluir a cena "${sc.name}"?`, text: 'Os tokens, desenhos e paredes dela também são apagados.', ok: 'Excluir cena', danger: true }).then((ok) => { if (ok) S().dispatch({ type: 'scene.delete', id }); }); return; }
     UI.modal('Excluir "' + sc.name + '"', h('div', {},
       h('p', { style: { margin: '0 0 8px' } }, 'Esta cena tem ' + subs.length + (subs.length === 1 ? ' sub-cena' : ' sub-cenas') + ':'),
       h('ul', { style: { margin: '0 0 8px', paddingLeft: '18px' } }, subs.map((x) => h('li', {}, st.scenes[x].name))),
@@ -1116,7 +1118,7 @@ import { mergePanelChange } from '../src/domain/ui-changes.ts';
             avatar({ name: p.name, color: p.color }, 26),
             h('span', { class: 'grow' }, h('b', {}, p.name), h('small', {}, (online.has(pid) ? '' : 'desconectado · ') + where(pid))),
             // Plano 37: tirar da mesa (pode entrar de novo com o código)
-            iconBtn('trash-2', 'Remover ' + p.name + ' da mesa', (e) => { e.preventDefault(); if (UI.removePlayer(pid)) { players.splice(players.findIndex(([x]) => x === pid), 1); chosen.delete(pid); draw(); } })));
+            iconBtn('trash-2', 'Remover ' + p.name + ' da mesa', async (e) => { e.preventDefault(); if (await UI.removePlayer(pid)) { players.splice(players.findIndex(([x]) => x === pid), 1); chosen.delete(pid); draw(); } })));
         }
       };
       draw();
@@ -1209,7 +1211,7 @@ import { mergePanelChange } from '../src/domain/ui-changes.ts';
           h('input', { type: 'checkbox', id: 'explore-on', checked: !!li.explore, onchange: (e) => { setLight({ explore: e.target.checked }); if (e.target.checked) setTimeout(() => App.Explore.recompute(sc.id), 50); } })),
         li.explore ? h('div', { class: 'row' },
           h('span', { class: 'muted small-text grow' }, (S().state.rules || {}).exploreMode === 'player' ? 'De cada jogador (Mesa → Regras)' : 'Do grupo (Mesa → Regras)'),
-          btnI('refresh-cw', 'Esquecer o explorado', { class: 'btn small', title: 'Recomeça: tudo volta a ficar preto para os jogadores', onclick: () => { if (confirm('Esquecer tudo o que os jogadores já exploraram nesta cena?')) { S().dispatch({ type: 'explore.clear', sceneId: sc.id }); setTimeout(() => App.Explore.recompute(sc.id), 50); } } })) : '',
+          btnI('refresh-cw', 'Esquecer o explorado', { class: 'btn small', title: 'Recomeça: tudo volta a ficar preto para os jogadores', onclick: async () => { if (await App.Dialog.confirm({ title: 'Esquecer o explorado?', text: 'Tudo o que os jogadores já exploraram nesta cena volta a ficar preto para eles.', ok: 'Esquecer', icon: 'refresh-cw' })) { S().dispatch({ type: 'explore.clear', sceneId: sc.id }); setTimeout(() => App.Explore.recompute(sc.id), 50); } } })) : '',
         h('div', { class: 'row' },
           btnI('brick-wall', 'Paredes dos desenhos', { class: 'btn small grow', title: 'Transforma linhas, retângulos e círculos desenhados em paredes', onclick: () => {
             const walls = App.Light.wallsFromDrawings(sc);
@@ -1217,7 +1219,7 @@ import { mergePanelChange } from '../src/domain/ui-changes.ts';
             S().dispatch({ type: 'wall.add', sceneId: sc.id, walls });
             U.toast(walls.length + ' paredes criadas');
           } }),
-          iconBtn('trash-2', 'Apagar todas as paredes', () => { if (confirm('Apagar todas as paredes e portas desta cena?')) S().dispatch({ type: 'wall.clear', sceneId: sc.id }); }, { disabled: !(sc.walls || []).length })),
+          iconBtn('trash-2', 'Apagar todas as paredes', async () => { if (await askWalls()) S().dispatch({ type: 'wall.clear', sceneId: sc.id }); }, { disabled: !(sc.walls || []).length })),
         h('p', { class: 'hint' }, li.global
           ? 'Dia: tudo iluminado, mas ninguém enxerga através das paredes.'
           : 'Noite: os jogadores só veem o que uma luz ilumina. Dê luz aos tokens no painel de propriedades ou use a ferramenta Luz (U) para pôr luzes no mapa.'),
@@ -1350,7 +1352,7 @@ import { mergePanelChange } from '../src/domain/ui-changes.ts';
     const who = selT && S().canControl(selT) ? { actor: S().actorOf(selT) || undefined, token: selT } : {};
     if (m) { S().rollPost(m[2], Object.assign({ secret: m[1].toLowerCase() === 'gr' || UI.secret }, who)); return; }
     if (/^\/limpar$/i.test(text)) {
-      if (S().gmView() && confirm('Limpar todo o chat?')) S().dispatch({ type: 'chat.clear' });
+      if (S().gmView()) App.Dialog.confirm({ title: 'Limpar todo o chat?', text: 'As mensagens somem para todos na mesa.', ok: 'Limpar chat', danger: true }).then((ok) => { if (ok) S().dispatch({ type: 'chat.clear' }); });
       return;
     }
     if (/^\d*d[\d%f]/i.test(text) && App.Dice.isFormula(text)) { S().rollPost(text, Object.assign({ secret: UI.secret }, who)); return; }
@@ -1484,7 +1486,7 @@ import { mergePanelChange } from '../src/domain/ui-changes.ts';
           h('div', { class: 'ho-acts' },
             btnI('eye', 'Mostrar', { class: 'btn primary small', title: 'Mostrar aos jogadores agora', onclick: () => showDialog(ho) }),
             iconBtn('pencil', 'Editar', () => handoutDialog(ho)),
-            iconBtn('trash-2', 'Apagar', () => { if (confirm('Apagar a entrega "' + (ho.title || 'Sem título') + '"?')) S().dispatch({ type: 'handout.delete', id: ho.id }); }))));
+            iconBtn('trash-2', 'Apagar', async () => { if (await App.Dialog.confirm({ title: 'Apagar a entrega "' + (ho.title || 'Sem título') + '"?', text: 'A entrega some da lista de todos na mesa.', ok: 'Apagar entrega', danger: true })) S().dispatch({ type: 'handout.delete', id: ho.id }); }))));
       }
     });
   }
@@ -1919,10 +1921,10 @@ import { mergePanelChange } from '../src/domain/ui-changes.ts';
   }
   const exportActor = (a) => App.Storage.downloadJSON(App.Storage.actorBundle(a.id), 'ficha_' + a.name);
   // Exclui a ficha da campanha (e os tokens dela, com aviso). O bestiário não muda.
-  function deleteActor(a) {
+  async function deleteActor(a) {
     const n = Object.values(S().state.scenes).reduce((k, sc) => k + Object.values(sc.tokens).filter((t) => t.actorId === a.id).length, 0);
     const bst = a.kind !== 'pc' && (a.source === '5etools' || a.dados5e || a.mineId) ? ' A criatura continua no bestiário.' : '';
-    if (!confirm(`Excluir a ficha "${a.name}"` + (n ? ` e ${n === 1 ? 'o token dela' : 'os ' + n + ' tokens dela'} no mapa? Eles também saem do combate.` : '?') + bst)) return;
+    if (!await App.Dialog.confirm({ title: `Excluir a ficha "${a.name}"?`, text: (n ? (n === 1 ? 'O token dela no mapa também é apagado' : 'Os ' + n + ' tokens dela no mapa também são apagados') + ' e sai do combate.' : 'A ficha sai da campanha.') + bst, ok: 'Excluir ficha', danger: true })) return;
     S().dispatch({ type: 'actor.delete', id: a.id, tokens: true }); UI.closeWindow('actor:' + a.id);
   }
   UI.deleteActor = deleteActor;
@@ -2009,7 +2011,8 @@ import { mergePanelChange } from '../src/domain/ui-changes.ts';
   ];
 
   // Plano 51: ficha de D&D 5e (o desenho é o mesmo da página Criar ficha, js/ficha5e.js)
-  const SHEET5E_KEYS = ['name', 'img', 'dnd5e', 'stats', 'bars', 'actions', 'initFormula', 'testFormula', 'darkvision', 'sistema'];
+  // Plano 84: imagens, token 3D, tamanho e cor do token vêm do assistente (etapa Aparência)
+  const SHEET5E_KEYS = ['name', 'img', 'dnd5e', 'stats', 'bars', 'actions', 'initFormula', 'testFormula', 'darkvision', 'sistema', 'art', 'imgFromArt', 'artCrop', 'imgStyle', 'artY', 'token3d', 'size', 'color'];
   function buildSheet5e(a) {
     const can = S().ownsActor(a);
     return App.Ficha5e.render(a, {
@@ -3048,21 +3051,22 @@ import { mergePanelChange } from '../src/domain/ui-changes.ts';
     if (!(dest.triggers || []).some((x) => x.portal && x.id !== tr.id)) { U.toast('Não há outro portal em "' + dest.name + '". Desenhe o outro portal lá primeiro.', 'error'); return; }
     App.Board.pickPortal(destId, tr.id, (o) => UI.linkPortals(sc.id, tr.id, destId, o.id), { trigger: tr.id });
   };
-  UI.linkPortals = function (sceneA, idA, sceneB, idB) {
+  UI.linkPortals = async function (sceneA, idA, sceneB, idB) {
     const st = S().state, TG = App.Triggers, scA = st.scenes[sceneA], scB = st.scenes[sceneB];
     const A = scA && (scA.triggers || []).find((x) => x.id === idA), Bp = scB && (scB.triggers || []).find((x) => x.id === idB);
     if (!A || !Bp) return false;
     const name = (t) => '"' + (t.name || 'Portal') + '"';
     const pa = TG.portalPartner(scA, A);
-    if (pa && !(pa.scene.id === sceneB && pa.tr.id === idB) && !confirm(name(A) + ' já está ligado a ' + name(pa.tr) + '. Desfazer a ligação anterior?')) return false;
+    if (pa && !(pa.scene.id === sceneB && pa.tr.id === idB) && !await askRelink(name(A), name(pa.tr))) return false;
     const pb = TG.portalPartner(scB, Bp);
-    if (pb && !(pb.scene.id === sceneA && pb.tr.id === idA) && !confirm(name(Bp) + ' já está ligado a ' + name(pb.tr) + '. Desfazer a ligação anterior?')) return false;
+    if (pb && !(pb.scene.id === sceneA && pb.tr.id === idA) && !await askRelink(name(Bp), name(pb.tr))) return false;
     if (pa) TG.disconnectPortal(sceneA, idA);
     if (pb && !(pb.scene.id === sceneA && pb.tr.id === idA)) TG.disconnectPortal(sceneB, idB);
     TG.connectPortals(sceneA, idA, sceneB, idB, true);
     U.toast(name(A) + ' ligado a ' + name(Bp) + (sceneA !== sceneB ? ' (' + scB.name + ')' : '') + ', ida e volta.');
     return true;
   };
+  const askRelink = (a, b) => App.Dialog.confirm({ title: a + ' já está ligado', text: a + ' já está ligado a ' + b + '. Desfazer a ligação anterior?', ok: 'Desfazer e ligar', cancel: 'Manter como está', icon: 'link' });
   function portalHud(hud, empty, sc, tr) {
     if (empty) empty.hidden = true;
     const TG = App.Triggers, st = S().state, act = TG.portalAct(tr) || {}, d = TG.portalDest(sc, tr), partner = TG.portalPartner(sc, tr);
@@ -3132,11 +3136,11 @@ import { mergePanelChange } from '../src/domain/ui-changes.ts';
       box.append(
         h('div', { class: 'row portal-link' }, ic('link'), h('span', { class: 'grow' }, h('b', {}, partner.tr.name || 'Portal'), far ? h('small', {}, ' · ' + partner.scene.name) : ''),
           iconBtn('map-pin', 'Ir até o outro portal' + (far ? ' (abre a outra cena só na sua tela)' : ''), () => { if (far) { S().viewSceneId = partner.scene.id === st.activeSceneId ? null : partner.scene.id; S().emit('local'); } setTimeout(() => { const c = TG.center(partner.tr); B.centerOn(c.x, c.y); B.selectObj('trigger', partner.tr); }, 0); }),
-          iconBtn('x', 'Desfazer a ligação', () => { if (confirm('Desfazer a ligação com "' + (partner.tr.name || 'Portal') + '"?')) TG.disconnectPortal(sc.id, tr.id); })),
+          iconBtn('x', 'Desfazer a ligação', async () => { if (await App.Dialog.confirm({ title: 'Desfazer a ligação?', text: 'Este portal deixa de levar a "' + (partner.tr.name || 'Portal') + '".', ok: 'Desfazer ligação', icon: 'link' })) TG.disconnectPortal(sc.id, tr.id); })),
         h('label', { class: 'check', title: 'Marcado: o outro portal traz de volta para cá. Desmarcado: só ida (o outro só recebe quem chega, ex.: armadilha ou trem)' },
-          h('input', { type: 'checkbox', checked: two, onchange: (e) => {
+          h('input', { type: 'checkbox', checked: two, onchange: async (e) => {
             const pb = TG.portalPartner(partner.scene, partner.tr);
-            if (e.target.checked && pb && !(pb.scene.id === sc.id && pb.tr.id === tr.id) && !confirm('"' + (partner.tr.name || 'Portal') + '" já está ligado a "' + (pb.tr.name || 'Portal') + '". Desfazer a ligação anterior?')) { e.target.checked = false; return; }
+            if (e.target.checked && pb && !(pb.scene.id === sc.id && pb.tr.id === tr.id) && !await askRelink('"' + (partner.tr.name || 'Portal') + '"', '"' + (pb.tr.name || 'Portal') + '"')) { e.target.checked = false; return; }
             TG.setTwoWay(sc.id, tr.id, e.target.checked);
           } }), 'Ida e volta'));
     } else box.append(h('p', { class: 'hint', style: { margin: 0 } }, legacy ? 'Chegada antiga (área ou ponto). Ligue a um portal para trocar.' : 'Ainda não leva a lugar nenhum: escolha a cena do outro portal e clique nele.'));
@@ -3613,9 +3617,9 @@ import { mergePanelChange } from '../src/domain/ui-changes.ts';
     const vs = [...new Set(Object.values(sc.tokens).filter((t) => t.group === gid).map(visOf))];
     return vs.length === 1 ? vs[0] : 'mixed';
   };
-  function newGroup(sc, tokenIds) {
+  async function newGroup(sc, tokenIds) {
     const n = (sc.groups || []).length + 1;
-    const name = prompt('Nome do grupo', 'Grupo ' + n);
+    const name = await App.Dialog.prompt({ title: 'Novo grupo', label: 'Nome do grupo', value: 'Grupo ' + n, ok: 'Criar grupo', icon: 'users' });
     if (name == null) return null;
     const g = { id: U.uid('g_'), name: name.trim() || 'Grupo ' + n };
     S().dispatch({ type: 'group.add', sceneId: sc.id, group: g, tokens: tokenIds });
@@ -3640,7 +3644,7 @@ import { mergePanelChange } from '../src/domain/ui-changes.ts';
       h('div', { class: 'row' }, h('span', { class: 'eyebrow grow' }, 'Grupo'),
         h('select', { class: 'grow', value: t.group || '', onchange: (e) => {
           const v = e.target.value;
-          if (v === '__new') { const ng = newGroup(sc, [t.id]); if (!ng) e.target.value = t.group || ''; return; }
+          if (v === '__new') { const sel = e.target; newGroup(sc, [t.id]).then((ng) => { if (!ng) sel.value = t.group || ''; }); return; }
           tokUpd({ group: v || null });
         } }, h('option', { value: '' }, 'Sem grupo'), groups.map((x) => h('option', { value: x.id }, x.name)), h('option', { value: '__new' }, '+ Novo grupo…'))),
       g ? h('div', { class: 'grp-box' },
@@ -3704,10 +3708,10 @@ import { mergePanelChange } from '../src/domain/ui-changes.ts';
         onclick: () => tokUpd({ conditions: conds.filter((x) => x !== c) }) }, c.name + (c.rounds > 0 ? ` · ${c.rounds}` : '')))));
     }
     const rounds = h('input', { class: 'num', type: 'number', min: 0, placeholder: 'rod.', title: 'Duração em rodadas (vazio = até remover)' });
-    const condSel = h('select', { class: 'grow', onchange: () => {
+    const condSel = h('select', { class: 'grow', onchange: async () => {
       let name = condSel.value;
       if (!name) return;
-      if (name === '__custom') { name = (prompt('Nome da condição:') || '').trim(); if (!name) { condSel.value = ''; return; } }
+      if (name === '__custom') { name = (await App.Dialog.prompt({ title: 'Outra condição', label: 'Nome da condição', placeholder: 'Ex.: Marcado, Abençoado', ok: 'Adicionar', icon: 'plus' }) || '').trim(); if (!name) { condSel.value = ''; return; } }
       tokUpd({ conditions: [...conds.filter((c) => c.name !== name), { name, rounds: Number(rounds.value) || 0 }] });
     } }, h('option', { value: '' }, 'Adicionar condição…'), st.conditions.map((c) => h('option', { value: c }, c)), h('option', { value: '__custom' }, 'Outra…'));
     condSec.append(h('div', { class: 'row' }, condSel, rounds));
@@ -3833,7 +3837,7 @@ import { mergePanelChange } from '../src/domain/ui-changes.ts';
           c.active
             ? [iconBtn('skip-back', 'Turno anterior', () => D('combat.prev')),
               btnI('skip-forward', 'Próximo turno', { class: 'btn primary small', onclick: () => D('combat.next') }),
-              h('button', { class: 'btn danger small', onclick: () => { if (confirm('Encerrar o combate?')) D('combat.end'); } }, 'Encerrar')]
+              h('button', { class: 'btn danger small', onclick: async () => { if (await App.Dialog.confirm({ title: 'Encerrar o combate?', text: 'Todos saem da ordem de iniciativa e as rodadas voltam a zero.', ok: 'Encerrar combate', icon: 'swords' })) D('combat.end'); } }, 'Encerrar')]
             : btnI('swords', 'Iniciar combate', { class: 'btn primary small', disabled: !c.entries.length, onclick: () => D('combat.start') }))));
 
       const selTok = sc && App.Board.selected && sc.tokens[App.Board.selected];
@@ -3957,7 +3961,7 @@ import { mergePanelChange } from '../src/domain/ui-changes.ts';
         h('option', { value: 'day' }, 'Claro (dia)'), h('option', { value: 'night' }, 'Escuro (noite, masmorra)'))),
       h('div', { class: 'row', style: { alignSelf: 'end' } },
         h('button', { class: 'btn small', onclick: () => { const w = App.Light.wallsFromDrawings(S().state.scenes[id]); if (w.length) { S().dispatch({ type: 'wall.add', sceneId: id, walls: w }); U.toast(w.length + ' paredes criadas'); } else U.toast('Não há desenhos nesta cena.'); } }, 'Paredes dos desenhos'),
-        h('button', { class: 'btn small danger', onclick: () => { if (confirm('Apagar todas as paredes e portas desta cena?')) S().dispatch({ type: 'wall.clear', sceneId: id }); } }, 'Apagar paredes')),
+        h('button', { class: 'btn small danger', onclick: async () => { if (await askWalls()) S().dispatch({ type: 'wall.clear', sceneId: id }); } }, 'Apagar paredes')),
       h('h4', { class: 'full' }, 'Cobertura e muros'),
       coverSection(f.cover),
       h('h4', { class: 'full' }, 'Névoa de guerra'),
@@ -3965,7 +3969,7 @@ import { mergePanelChange } from '../src/domain/ui-changes.ts';
       h('div', { class: 'full row wrap' },
         h('button', { class: 'btn small', onclick: () => { S().dispatch({ type: 'fog.reset', sceneId: id, reveal: false }); U.toast('Cena toda coberta'); } }, 'Cobrir tudo'),
         h('button', { class: 'btn small', onclick: () => { S().dispatch({ type: 'fog.reset', sceneId: id, reveal: true }); U.toast('Cena toda revelada'); } }, 'Revelar tudo'),
-        h('button', { class: 'btn small danger', onclick: () => { if (confirm('Apagar todos os desenhos desta cena?')) S().dispatch({ type: 'drawing.clear', sceneId: id }); } }, 'Apagar desenhos')),
+        h('button', { class: 'btn small danger', onclick: async () => { if (await App.Dialog.confirm({ title: 'Apagar todos os desenhos?', text: 'Todos os desenhos desta cena são apagados.', ok: 'Apagar desenhos', danger: true })) S().dispatch({ type: 'drawing.clear', sceneId: id }); } }, 'Apagar desenhos')),
     );
 
     UI.modal('Configurar cena', body, [
@@ -4163,8 +4167,8 @@ import { mergePanelChange } from '../src/domain/ui-changes.ts';
       p.append(tagList('conditions', 'Nova condição, ex.: Atordoado'));
 
       p.append(h('h4', {}, 'Zona de perigo'));
-      p.append(h('button', { class: 'btn danger small', onclick: () => {
-        if (!confirm('Começar uma campanha nova? A atual será substituída (exporte antes se quiser guardar).')) return;
+      p.append(h('button', { class: 'btn danger small', onclick: async () => {
+        if (!await App.Dialog.confirm({ title: 'Começar uma campanha nova?', text: 'A atual será substituída. Exporte antes, se quiser guardar.', ok: 'Começar do zero', danger: true })) return;
         const st2 = S().newCampaign();
         st2.gm = st.gm; st2.players = st.players;
         replaceCampaign(st2, {});
@@ -4290,6 +4294,9 @@ import { mergePanelChange } from '../src/domain/ui-changes.ts';
       U.toast('Ficha importada!');
     } else throw new Error('Formato desconhecido: ' + obj.format);
   }
+
+  // Plano 85: a mesma pergunta em dois lugares (Luz e Configurar cena)
+  function askWalls() { return App.Dialog.confirm({ title: 'Apagar todas as paredes?', text: 'Todas as paredes e portas desta cena são apagadas.', ok: 'Apagar paredes', danger: true }); }
 
   // =============== Modal ===============
   UI.modal = function (title, body, buttons = [{ label: 'OK', primary: true }]) {

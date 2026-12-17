@@ -11,6 +11,7 @@
  *   classes.json / classes.js   classes base (Plano 49): progressão 1–20, características, equipamento, conjuração (ver tools/cadastros-classes.mjs)
  *   options.json / options.js   opções de classe (Plano 48): invocações, manobras, metamagia… (ver tools/cadastros-opcoes.mjs)
  *   backgrounds.json / .js      antecedentes (Plano 46): talento, equipamento, característica e tabelas (ver tools/cadastros-antecedentes.mjs)
+ *   (Plano 84) classes, subclasses, espécies e antecedentes ganham `img`: a ilustração do 5etools (ver tools/cadastros-imagens.mjs)
  *   attacks.json / attacks.js   ataques que não são de arma: desarmado, arma improvisada e ataques de espécies
  *                               (o ataque de uma arma é montado a partir do item, na página)
  * O .js tem o mesmo conteúdo do .json; serve para abrir o Vésper direto do arquivo (sem servidor).
@@ -29,6 +30,7 @@ import { buildSpecies } from './cadastros-especies.mjs';
 import { buildOptions } from './cadastros-opcoes.mjs';
 import { buildClasses } from './cadastros-classes.mjs';
 import { buildSubclasses } from './cadastros-subclasses.mjs';
+import { loadFluff, addImages } from './cadastros-imagens.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.resolve(HERE, '..', 'data', 'cadastros');
@@ -46,6 +48,7 @@ const vrules = load('variantrules.json').variantrule;
 const books = load('books.json').book;
 const advs = load('adventures.json').adventure;
 const sourceName = sourceNames(books.concat(advs));
+const FLUFF = loadFluff(SRC); // Plano 84: ilustrações (campo img)
 
 const FT = 0.3, LB = 0.5;
 const m = (ft) => Math.round(ft * FT * 100) / 100;
@@ -279,6 +282,7 @@ for (const s of [...itemSources].sort()) itemSrc[s] = sourceName(s);
     bookDate: (s) => bookDates[s] || '', featIds: new Set(feats.map((x) => x.id)), spellIds: new Map(spells.map((s) => [s.id, s.name])),
     itemIds: new Set(itemById.keys()), itemName: (id) => (itemById.get(id) || {}).name || id,
   });
+  addImages('backgrounds', backgrounds, FLUFF);
   const bgSrc = {};
   for (const s of [...bgSources].sort()) bgSrc[s] = sourceName(s);
   const bdata = JSON.stringify({ from: '5etools', generatedAt: new Date().toISOString().slice(0, 10), sources: bgSrc, backgrounds });
@@ -289,6 +293,7 @@ for (const s of [...itemSources].sort()) itemSrc[s] = sourceName(s);
   if (bst.itemMissing.size) console.log('Itens de equipamento não achados (ficam como texto): ' + [...bst.itemMissing].slice(0, 20).join(', ') + (bst.itemMissing.size > 20 ? '… (' + bst.itemMissing.size + ')' : ''));
   // ---------- Espécies (Plano 47): sub-raças e linhagens dentro da espécie; magias e talentos ligados ----------
   const { species, usedSources: spcSources, stats: sps } = await buildSpecies(SRC, { bookDate: (s) => bookDates[s] || '', spellIds: new Map(spells.map((s) => [s.id, s.name])), featIds: new Set(feats.map((x) => x.id)) });
+  addImages('species', species, FLUFF);
   const spcSrc = {};
   for (const s of [...spcSources].sort()) spcSrc[s] = sourceName(s);
   const sdata = JSON.stringify({ from: '5etools', generatedAt: new Date().toISOString().slice(0, 10), sources: spcSrc, species });
@@ -305,6 +310,7 @@ for (const s of [...itemSources].sort()) itemSrc[s] = sourceName(s);
   console.log('Opções de classe: ' + options.length, by(options.flatMap((o) => o.types.map((t) => ({ t }))), (x) => x.t), '· ' + Math.round(odata.length / 1024) + ' KB');
   // ---------- Classes (Plano 49): as 26 classes base ----------
   const { classes, usedSources: clSources, stats: cst } = await buildClasses(SRC, { bookDate: (s) => bookDates[s] || '', itemIds: new Set(itemById.keys()), itemName: (id) => (itemById.get(id) || {}).name || id });
+  addImages('classes', classes, FLUFF);
   const clSrc = {};
   for (const s of [...clSources].sort()) clSrc[s] = sourceName(s);
   const cdata = JSON.stringify({ from: '5etools', generatedAt: new Date().toISOString().slice(0, 10), sources: clSrc, classes });
@@ -313,6 +319,7 @@ for (const s of [...itemSources].sort()) itemSrc[s] = sourceName(s);
   console.log('Classes: ' + classes.length + ' · características ' + classes.reduce((n, c) => n + c.features.length, 0) + ' · ' + Math.round(cdata.length / 1024) + ' KB' + (cst.itemMissing.size ? ' · itens não achados: ' + [...cst.itemMissing].join(', ') : ''));
   // ---------- Subclasses (Plano 50): das 26 classes base; as de 2014 também ligadas à classe de 2024, como no 5etools ----------
   const { subclasses, usedSources: scSources } = await buildSubclasses(SRC, { bookDate: (s) => bookDates[s] || '', spellIds: new Map(spells.map((s) => [s.id, s.name])), classIds: new Set(classes.map((c) => c.id)) });
+  addImages('subclasses', subclasses, FLUFF);
   const scSrc = {};
   for (const s of [...scSources].sort()) scSrc[s] = sourceName(s);
   const scdata = JSON.stringify({ from: '5etools', generatedAt: new Date().toISOString().slice(0, 10), sources: scSrc, subclasses });

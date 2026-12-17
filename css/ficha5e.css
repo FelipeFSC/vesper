@@ -212,8 +212,9 @@
 /* Assistente de personagem (Plano 51, parte B) */
 .f5-who > .btn { flex: 0 0 auto; align-self: flex-start; }
 .a5-back { z-index: 60; }
-.a5 { width: min(1120px, calc(100vw - 24px)); height: min(820px, calc(100vh - 24px)); display: flex; flex-direction: column; }
-.a5 > .win-body.a5-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 0; padding: 0; overflow: hidden; }
+/* Plano 84: quase a tela toda */
+.a5 { width: min(1440px, calc(100vw - 32px)); height: min(920px, calc(100vh - 32px)); display: flex; flex-direction: column; }
+.a5 > .win-body.a5-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 0; padding: 0; overflow: hidden; }
 .a5-steps { display: flex; flex-direction: column; gap: 2px; padding: 12px 8px; border-right: 1px solid var(--line); overflow-y: auto; }
 .a5-steps button { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; background: none; border: 1px solid transparent; color: var(--muted); font: 500 13px var(--sans); cursor: pointer; text-align: left; }
 .a5-steps button:hover { color: var(--text); background: var(--panel2); }
@@ -231,12 +232,12 @@
 .a5-bad { color: var(--danger); font-size: 13px; }
 .a5-split { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); gap: 14px; min-height: 0; flex: 1; }
 .a5-list { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
-.a5-list-items { overflow-y: auto; max-height: calc(min(820px, 100vh - 24px) - 230px); display: flex; flex-direction: column; gap: 2px; }
+.a5-list-items { overflow-y: auto; max-height: calc(min(920px, 100vh - 32px) - 230px); display: flex; flex-direction: column; gap: 2px; }
 .a5-item { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left; padding: 6px 9px; border-radius: 8px; background: none; border: 1px solid transparent; color: inherit; font: inherit; cursor: pointer; }
 .a5-item:hover { background: var(--panel2); }
 .a5-item.on { background: var(--accent-soft); border-color: var(--accent); }
 .a5-item small { color: var(--muted); font-size: 11.5px; }
-.a5-detail { display: flex; flex-direction: column; gap: 8px; min-width: 0; overflow-y: auto; max-height: calc(min(820px, 100vh - 24px) - 160px); padding-right: 4px; }
+.a5-detail { display: flex; flex-direction: column; gap: 8px; min-width: 0; overflow-y: auto; max-height: calc(min(920px, 100vh - 32px) - 160px); padding-right: 4px; }
 .a5-detail h4 { margin: 8px 0 0; font: 600 15px var(--serif); }
 .a5-detail h4.a5-subtitle { color: var(--mana); }
 .a5-detail h4.a5-features-title { color: var(--warn); }
@@ -275,8 +276,11 @@
 .a5-spell-level h4 { margin: 0; font: 600 15px var(--serif); }
 .a5-spell-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .a5-spell { display: flex; align-items: flex-start; gap: 8px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel2); cursor: pointer; font-size: 13px; min-width: 0; }
-.a5-spell-select { display: flex; align-items: flex-start; gap: 8px; flex: 1; min-width: 0; cursor: pointer; }
+.a5-spell-select { position: relative; display: flex; align-items: flex-start; gap: 8px; flex: 1; min-width: 0; cursor: pointer; }
 .a5-spell input { margin-top: 2px; flex: 0 0 auto; }
+/* A caixa de marcar fica escondida: o card inteiro é o botão. Continua focável pelo teclado. */
+.a5-spell-select input { position: absolute; inset: 0; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
+.a5-spell:has(.a5-spell-select input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .a5-spell-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
 .a5-spell b { font-weight: 600; overflow-wrap: anywhere; }
 .a5-spell small { line-height: 1.35; overflow-wrap: anywhere; }
@@ -447,3 +451,121 @@ button.f5-tx-dice:hover { background: var(--panel3); color: var(--accent-text); 
 .dt-fire { --dt: #f08a3c; } .dt-cold { --dt: #7cc8f0; } .dt-thunder { --dt: #b48cf0; } .dt-acid { --dt: #8fd16a; } .dt-poison { --dt: #5fb37c; }
 .dt-lightning { --dt: #f2d14b; } .dt-necrotic { --dt: #9fb59a; } .dt-radiant { --dt: #f5cf6e; } .dt-psychic { --dt: #ef8fc4; } .dt-force { --dt: #c3a6f5; }
 .dt-slashing, .dt-piercing, .dt-bludgeoning { --dt: #d4d2dc; }
+
+/* ---------- Plano 84: assistente com ilustrações, Aparência e ficha no Resumo ---------- */
+/* Etapas: token e nome no topo; o escolhido embaixo de cada etapa */
+.a5-steps-head { display: flex; align-items: center; gap: 10px; padding: 4px 6px 12px; margin-bottom: 6px; border-bottom: 1px solid var(--line); min-width: 0; }
+.a5-steps-tok { width: 44px; height: 44px; flex: 0 0 auto; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: var(--accent-soft); box-shadow: 0 0 0 2px var(--gold); font: 600 20px var(--serif); color: var(--text); }
+.a5-steps-tok img { width: 100%; height: 100%; object-fit: cover; }
+.a5-steps-who { display: flex; flex-direction: column; min-width: 0; }
+.a5-steps-who b { font: 600 16px var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.a5-steps-who small { color: var(--muted); font-size: 11.5px; }
+.a5-step-txt { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.a5-step-txt small { font-size: 11px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.a5-steps button.on .a5-step-txt small { color: var(--accent-text); }
+.a5-lead { margin: 0; }
+
+/* Ilustração (cartão, miniatura): sem imagem fica o ícone da etapa */
+.a5-art { position: relative; overflow: hidden; display: grid; place-items: center; background-color: var(--panel3); flex: 0 0 auto; }
+.a5-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 20%; }
+.a5-art .a5-art-ico { display: none; width: 40%; height: 40%; color: var(--accent-text); opacity: .55; }
+.a5-art.none { background: linear-gradient(140deg, rgba(108, 79, 224, .32), rgba(20, 18, 28, 1) 75%); }
+.a5-art.none .a5-art-ico { display: block; }
+
+/* Lista de classes, espécies e antecedentes */
+.a5-rcard { flex-direction: row; align-items: center; gap: 10px; }
+.a5-rcard-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.a5-rcard-txt b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.a5-thumb { width: 38px; height: 38px; border-radius: 8px; }
+.a5-v-thumbs { gap: 3px; }
+/* Grade de classes (nada escolhido ainda) */
+.a5-list-grid .a5-list-items { max-height: none; overflow: visible; }
+.a5-v-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 12px; }
+.a5-v-grid .a5-rcard { flex-direction: column; align-items: stretch; padding: 0; gap: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--panel2); overflow: hidden; transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease; }
+.a5-v-grid .a5-rcard:hover { transform: translateY(-2px); border-color: var(--accent-hi); box-shadow: 0 10px 24px rgba(0, 0, 0, .45); background: var(--panel2); }
+.a5-v-grid .a5-rcard-art { width: 100%; aspect-ratio: 384 / 341; }
+.a5-v-grid .a5-rcard-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(22, 22, 26, .95) 0%, rgba(22, 22, 26, 0) 38%); }
+.a5-v-grid .a5-rcard-txt { padding: 0 12px 11px; margin-top: -26px; position: relative; }
+.a5-v-grid .a5-rcard-txt b { font: 600 19px var(--serif); text-shadow: 0 2px 8px rgba(0, 0, 0, .9); }
+/* Coluna de cartões (classe escolhida) */
+.a5-v-cards { gap: 4px; }
+.a5-v-cards .a5-rcard { padding: 4px 8px 4px 4px; }
+.a5-v-cards .a5-rcard-art { width: 54px; height: 48px; border-radius: 7px; }
+.a5-v-cards .a5-rcard-txt b { font: 600 15px var(--serif); }
+
+/* Banner do topo da etapa */
+.a5-hero { position: relative; isolation: isolate; overflow: hidden; min-height: 210px; border-radius: 12px; border: 1px solid var(--line); background: #141219; display: flex; align-items: flex-end; padding: 18px 20px; flex: 0 0 auto; }
+.a5-hero::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(14, 13, 18, .94) 0%, rgba(14, 13, 18, .7) 42%, rgba(14, 13, 18, .08) 100%), linear-gradient(0deg, rgba(14, 13, 18, .75) 0%, rgba(14, 13, 18, 0) 50%); }
+.a5-hero-blur { position: absolute; inset: -40px; z-index: -3; filter: blur(30px) brightness(.5) saturate(1.2); }
+.a5-hero-fig { position: absolute; top: 0; right: 0; bottom: 0; aspect-ratio: 384 / 341; z-index: -2; -webkit-mask-image: linear-gradient(90deg, transparent, #000 30%); mask-image: linear-gradient(90deg, transparent, #000 30%); }
+.a5-hero-img { position: absolute; top: 0; right: 0; width: 72%; height: 100%; object-fit: cover; object-position: center 22%; z-index: -2; -webkit-mask-image: linear-gradient(90deg, transparent, #000 35%); mask-image: linear-gradient(90deg, transparent, #000 35%); }
+.a5-hero-ico { display: none; position: absolute; right: 36px; top: 50%; transform: translateY(-50%); z-index: -1; color: var(--accent-text); opacity: .2; }
+.a5-hero-ico .ico { width: 120px; height: 120px; }
+.a5-hero.none { background: radial-gradient(circle at 85% 35%, rgba(108, 79, 224, .42), transparent 60%), #15131c; }
+.a5-hero.none .a5-hero-ico { display: block; }
+.a5-hero-txt { position: relative; display: flex; flex-direction: column; gap: 10px; max-width: 64%; min-width: 0; }
+.a5-hero .a5-title { font-size: 32px; line-height: 1.05; text-shadow: 0 2px 12px rgba(0, 0, 0, .9); }
+.a5-hero .a5-title small { font: 400 13px var(--sans); text-shadow: none; }
+.a5-hero .f5-kv { text-shadow: 0 1px 6px rgba(0, 0, 0, .9); }
+.a5-hero[data-hero="subclasses"] { min-height: 130px; padding: 14px 18px; }
+.a5-hero-sub { margin: 0 !important; font: 600 22px var(--serif) !important; color: var(--text); text-transform: none !important; letter-spacing: normal !important; text-shadow: 0 2px 10px rgba(0, 0, 0, .9); }
+.a5-warns-sum { display: block; }
+.a5-warns-sum > summary { display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; }
+.a5-warns-sum > summary::-webkit-details-marker { display: none; }
+.a5-warns-sum > summary .ico { color: var(--warn); flex: 0 0 auto; }
+.a5-warns-sum > summary .muted { margin-left: auto; }
+.a5-warns-sum[open] > summary .muted { visibility: hidden; }
+.a5-warns-list { display: flex; flex-direction: column; gap: 2px; padding: 8px 0 0 28px; }
+/* Subclasses com miniatura */
+.a5 .chip.a5-subcard { display: inline-flex; align-items: center; gap: 7px; padding: 3px 11px 3px 3px; }
+.a5-subart { width: 26px; height: 26px; border-radius: 50%; }
+.a5-subart .a5-art-ico { width: 60%; height: 60%; }
+
+/* Aparência */
+.a5-name-in { font: 600 20px var(--serif); max-width: 440px; }
+.a5-look { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(260px, 1fr); gap: 14px; align-items: start; }
+.a5-look-col { display: flex; flex-direction: column; gap: 10px; }
+.a5-look-art { position: relative; isolation: isolate; overflow: hidden; height: 310px; border-radius: 12px; border: 1.5px dashed var(--line2); background: #141219; display: flex; align-items: flex-end; }
+.a5-look-art.has { border-style: solid; border-color: var(--line); }
+.a5-look-art.drop { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.a5-look-bg { position: absolute; inset: 0; z-index: -2; background-size: cover; background-repeat: no-repeat; }
+.a5-look-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(14, 13, 18, .85) 0%, rgba(14, 13, 18, .3) 55%, rgba(14, 13, 18, .05) 100%), linear-gradient(0deg, rgba(14, 13, 18, .9) 0%, rgba(14, 13, 18, 0) 45%); }
+.a5-look-over { display: flex; align-items: center; gap: 14px; padding: 16px 18px; min-width: 0; }
+.a5-look-over > div { display: flex; flex-direction: column; min-width: 0; }
+.a5-look-name { font: 600 28px var(--serif); text-shadow: 0 2px 10px rgba(0, 0, 0, .9); }
+.a5-look-over small { color: var(--muted); text-shadow: 0 1px 6px rgba(0, 0, 0, .9); }
+.a5-look-empty { position: absolute; inset: 0 0 100px; z-index: -1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--muted); font-size: 13px; text-align: center; padding: 0 24px; }
+.a5-look-empty .ico { width: 36px; height: 36px; color: var(--faint); }
+.a5-look-busy { position: absolute; top: 10px; right: 10px; background: rgba(14, 13, 18, .8); border: 1px solid var(--line2); border-radius: 8px; padding: 5px 10px; font-size: 12.5px; }
+.a5-look-y { display: flex; align-items: center; gap: 10px; }
+.a5-look-tokopts { margin-top: 4px; }
+.a5-look-tokopts .a5-span2 { grid-column: 1 / -1; }
+.a5-look-tokopts input[type="color"] { width: 100%; height: 34px; padding: 2px; }
+.a5-look-y input { flex: 1; }
+.a5-look-tok { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 0 8px; text-align: center; }
+.a5-look-btns { justify-content: center; }
+.a5-look-tokcol .f5-f { align-self: center; }
+.a5-tok { flex: 0 0 auto; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: var(--accent-soft); box-shadow: 0 0 0 2px var(--gold), 0 6px 18px rgba(0, 0, 0, .6); }
+.a5-tok img { width: 100%; height: 100%; object-fit: cover; }
+.a5-tok span { font-family: var(--serif); font-weight: 600; color: var(--text); }
+.a5-tok.ready { border-radius: 0; background: none; box-shadow: none; }
+.a5-tok.ready img { object-fit: contain; }
+
+/* Resumo: a ficha completa, só para leitura */
+.a5-sheet { flex: 0 0 auto; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); padding: 14px 16px; overflow: hidden; }
+.a5-pane > .a5-warns, .a5-pane > .a5-news, .a5-pane > .a5-allok { flex: 0 0 auto; }
+.a5-sheet .sa-top { --sa-bx: 16px; --sa-by: 14px; }
+.a5-news { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 12px; border: 1px solid rgba(210, 162, 76, .5); border-radius: 10px; background: rgba(210, 162, 76, .07); font-size: 13px; }
+.a5 .chip.a5-new-chip { border-color: var(--gold); color: var(--gold); }
+.a5-isnew { outline: 1px solid var(--gold); outline-offset: 2px; border-radius: 8px; background: rgba(210, 162, 76, .06); }
+.a5-isnew > .f5-feat-row::after { content: 'novo'; font-size: 11px; color: var(--gold); border: 1px solid var(--gold); border-radius: 999px; padding: 0 7px; margin-left: 6px; }
+
+@media (max-width: 1000px) {
+  .a5-look { grid-template-columns: 1fr; }
+  .a5-hero-txt { max-width: 100%; }
+}
+@media (max-width: 760px) {
+  .a5-steps-head, .a5-step-txt small { display: none; }
+  .a5-v-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+  .a5-hero { min-height: 170px; }
+}

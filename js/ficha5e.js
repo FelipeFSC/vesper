@@ -251,7 +251,7 @@ import InventoryItems from '../src/ui/InventoryItems.svelte';
 
     const root = h('div', { class: 'f5' + (ctx.wide ? ' wide' : '') });
     root.append(artTop(K, top(K)));
-    tabsPart(root, TABS, tab, go);
+    tabsPart(root, ctx.config ? TABS : TABS.filter((t) => t[0] !== 'config'), tab, go); // sem Configurar (ex.: prévia do assistente, Plano 84)
     const pane = h('div', { class: 'f5-pane' });
     if (tab === 'principal') principal(K, pane);
     if (tab === 'acoes') acoes(K, pane);
@@ -324,7 +324,7 @@ import InventoryItems from '../src/ui/InventoryItems.svelte';
           origin ? h('div', { class: 'f5-origin muted' }, origin) : null),
         !ro && App.Assist5e ? (d.classes[0] && d.classes[0].ref
           ? (c.level < 20 ? btnI('trending-up', 'Subir de nível', { class: 'btn small primary', 'data-act': 'level-up', onclick: () => App.Assist5e.open({ actor: a, onDone: (res) => K.ctx.edit((x) => { x.dnd5e = res.d; R.apply(x); }) }) }) : null)
-          : btnI('wand', 'Criar pelo assistente', { class: 'btn small primary', 'data-act': 'assist', onclick: () => App.Assist5e.open({ actor: a, onDone: (res) => K.ctx.edit((x) => { x.dnd5e = res.d; if (res.name) x.name = res.name; R.apply(x); }) }) })) : null),
+          : btnI('wand', 'Criar pelo assistente', { class: 'btn small primary', 'data-act': 'assist', onclick: () => App.Assist5e.open({ actor: a, onDone: (res) => K.ctx.edit((x) => { x.dnd5e = res.d; if (res.name) x.name = res.name; if (res.look) Object.assign(x, res.look); R.apply(x); }) }) })) : null),
       h('div', { class: 'f5-boxes' },
         statBox(K, { key: 'ac', label: 'CA', value: c.ac, auto: c.acAuto, title: c.acParts }),
         statBox(K, { key: 'init', label: 'Iniciativa', value: sg(c.init), auto: sg(c.mod.dex), roll: () => K.roll('Iniciativa', d20(c.init)) }),
@@ -427,8 +427,8 @@ import InventoryItems from '../src/ui/InventoryItems.svelte';
             F5.pick('subclasses', { filter: (r) => r.classId === cl.ref || (!cl.ref && r.className === cl.name), title: 'Subclasse de ' + cl.name }, (r) => upd((dd) => { dd.classes[i].sub = R.subFrom(r); }));
           }, 'pick-sub' + sfx(i))),
           field('Dado de vida', sel(cl.hd, { 6: 'd6', 8: 'd8', 10: 'd10', 12: 'd12' }, (v) => upd((dd) => { dd.classes[i].hd = num(v); }), { disabled: ro, 'data-f': 'hd' + sfx(i) })),
-          multi && !ro ? h('div', { class: 'f5-clsrow-x' }, iconBtn('x', 'Tirar a classe ' + (cl.name || (i + 1)), () => {
-            if (!confirm('Tirar ' + (cl.name || 'esta classe') + ' (nível ' + cl.level + ') da ficha? As características e magias que ela deu continuam na ficha; remova à mão o que não quiser.')) return;
+          multi && !ro ? h('div', { class: 'f5-clsrow-x' }, iconBtn('x', 'Tirar a classe ' + (cl.name || (i + 1)), async () => {
+            if (!await App.Dialog.confirm({ title: 'Tirar ' + (cl.name || 'esta classe') + ' (nível ' + cl.level + ')?', text: 'As características e magias que ela deu continuam na ficha; remova à mão o que não quiser.', ok: 'Tirar a classe', danger: true })) return;
             upd((dd) => { dd.classes.splice(i, 1); });
           }, { 'data-act': 'del-class' + sfx(i) })) : null),
         cols.length ? h('div', { class: 'f5-cols-cls' }, cols.map((x) => h('span', { class: 'chip' }, x.name + ': ', h('b', {}, x.value)))) : null);

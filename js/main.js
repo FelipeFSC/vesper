@@ -422,7 +422,7 @@ import { binaryAsset, ImageUrls } from '../src/services/image-assets.ts';
     item('copy-plus', 'Duplicar', async () => { await St.duplicateStory(c.id); await renderStories(); U.toast('História duplicada.'); });
     item('download', 'Exportar (arquivo)', async () => { const b = await St.storyBundle(c.id); if (b) St.downloadJSON(b, 'historia_' + c.name); });
     item('trash-2', 'Apagar', async () => {
-      if (!confirm('Apagar a história "' + c.name + '"? Isso não pode ser desfeito (exporte antes, se quiser guardar).')) return;
+      if (!await App.Dialog.confirm({ title: 'Apagar a história "' + c.name + '"?', text: 'Isso não pode ser desfeito. Exporte antes, se quiser guardar.', ok: 'Apagar história', danger: true })) return;
       await St.deleteStory(c.id);
       await renderStories();
       U.toast('História apagada.');

@@ -35,7 +35,7 @@ window.addEventListener('load', () => setTimeout(async () => {
   };
   const chips = () => $$('#cd-preview .cd-chip').map((c) => c.textContent).join(' | ');
   const tab = async (k) => { $(`[data-tab="${k}"]`).click(); await W(80); };
-  let confirmAns = true; window.confirm = () => confirmAns;
+  let confirmAns = true; App.Dialog.confirm = async () => confirmAns; // Plano 85
   let downloaded = null; App.U.download = (name, text) => { downloaded = { name, text }; };
   try {
     for (let i = 0; i < 200 && !C.loaded; i++) await W(50);

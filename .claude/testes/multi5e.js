@@ -2,7 +2,7 @@
 // #shot = foto da Principal com duas classes; #shotup = foto da etapa "Em qual classe?"; #shotmag = foto das Magias com duas classes
 window.addEventListener('error', (e) => { (window.__err = window.__err || []).push(String(e.message)); });
 window.addEventListener('unhandledrejection', (e) => { (window.__err = window.__err || []).push('promise: ' + String(e.reason && e.reason.message || e.reason)); });
-window.confirm = () => true;
+window.addEventListener('DOMContentLoaded', () => { App.Dialog.confirm = async () => true; }); // Plano 85: a modal do sistema responde sim
 window.addEventListener('load', () => setTimeout(async () => {
   const log = [], W = (ms) => new Promise((r) => setTimeout(r, ms)), $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
   const F = App.Ficha, A5 = App.Assist5e, R = App.Regras5e, ok = (c, m) => { if (!c) (window.__err = window.__err || []).push('FALHOU: ' + m); };

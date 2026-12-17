@@ -6,7 +6,10 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
  *   App.Assist5e.open({ actor, onDone(res) })   res = { d: dnd5e pronto, name }
  *   - sem actor (ou ficha sem classe): cria do zero (nível 1–20, com tudo o que é escolha até o nível);
  *   - com actor que já tem classe: sobe de nível (só o que os níveis novos pedem; o resto da ficha fica como está).
- * Abas: Regras · Classe · Espécie · Antecedente · Atributos · Escolhas · Magias · Equipamento · Resumo.
+ * Abas: Regras · Classe · Espécie · Antecedente · Atributos · Escolhas · Magias · Equipamento · Aparência · Resumo.
+ * Plano 84: ilustrações (App.Dados5e.artOf), etapa Aparência (nome, imagem do personagem e do token, guardadas só ao criar)
+ *   e o Resumo com a ficha completa só para leitura. Quem abre o assistente diz como guardar e mostrar imagens:
+ *   App.Assist5eHost = { store(blob) → id, src(id) → url }. res.look = { size, color, art, artY, img, imgFromArt, artCrop, imgStyle, token3d } (ids).
  * As escolhas saem dos cadastros (formato de benefícios de tools/cadastros-beneficios.mjs):
  *   perícias e proficiências à escolha, aumentos de atributo, talentos (ASI ou talento), opções de classe por nível,
  *   especialização, magias à escolha (listas de talentos e espécies), magias da classe (truques e preparadas no limite).
@@ -30,7 +33,8 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
   const A5 = App.Assist5e || {};
   App.Assist5e = A5;
   const STEPS = [['regras', 'settings-2', 'Regras'], ['classe', 'shield', 'Classe'], ['especie', 'footprints', 'Espécie'], ['antecedente', 'scroll-text', 'Antecedente'],
-    ['atributos', 'dumbbell', 'Atributos'], ['escolhas', 'list-ordered', 'Escolhas'], ['magias', 'sparkles', 'Magias'], ['equip', 'backpack', 'Equipamento'], ['resumo', 'check', 'Resumo']];
+    ['atributos', 'dumbbell', 'Atributos'], ['escolhas', 'list-ordered', 'Escolhas'], ['magias', 'sparkles', 'Magias'], ['equip', 'backpack', 'Equipamento'], ['aparencia', 'user-round', 'Aparência'], ['resumo', 'check', 'Resumo']];
+  const KIND_ICON = { classes: 'shield', subclasses: 'git-branch', species: 'footprints', backgrounds: 'scroll-text' };
   const POINT_COST = { 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 };
   const STANDARD = [15, 14, 13, 12, 10, 8];
   const KIND_PT = { skill: 'Perícia', tool: 'Ferramenta', language: 'Idioma', weapon: 'Arma', armor: 'Armadura', save: 'Salvaguarda', skillToolLanguage: 'Perícia, ferramenta ou idioma', abil: 'Atributo de conjuração' };
@@ -528,6 +532,7 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
     function close() {
       App.Ficha5e.closeSpellBook();
       cancelled = true;
+      dropLook();
       if (A5.cur?.back === back) {
         if (A5.cur.steps) void unmount(A5.cur.steps);
         A5.cur = null;
@@ -538,6 +543,8 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
     if (cancelled) return;
     A5.actor = opts.actor || null;
     A5.st = fresh(opts.actor);
+    dropLook();
+    A5.look = freshLook(opts.actor);
     A5.sourceFilters = {};
     A5.spellSources = {};
     A5.onDone = opts.onDone;
@@ -556,19 +563,21 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
     const act = document.activeElement, fkey = act && act.dataset && act.dataset.f;
     previewCache = null;
     const W = warnings();
-    const steps = STEPS.filter(([id]) => !(st.mode === 'up' && (id === 'especie' || id === 'antecedente' || id === 'equip')) && !(id === 'magias' && !casterInfo() && !needs().some((c) => c.type === 'spell')));
+    const steps = STEPS.filter(([id]) => !(st.mode === 'up' && (id === 'especie' || id === 'antecedente' || id === 'equip' || id === 'aparencia')) && !(id === 'magias' && !casterInfo() && !needs().some((c) => c.type === 'spell')));
     if (!steps.some((s) => s[0] === st.tab)) st.tab = steps[0][0];
     const body = h('div', { class: 'win-body a5-body' });
     if (A5.cur.steps) void unmount(A5.cur.steps);
     const stepIcons = steps.map(([id, icon, label]) => ({
-      id, label, icon: App.Icons.svg(icon), warn: !!W[id],
-      status: id === 'resumo' ? '' : W[id] ? App.Icons.svg('triangle-alert', 'a5-w') : App.Icons.svg('check', 'a5-ok'),
+      id, label, icon: App.Icons.svg(icon), warn: !!W[id], detail: stepDetail(id),
+      status: id === 'resumo' || id === 'aparencia' ? '' : W[id] ? App.Icons.svg('triangle-alert', 'a5-w') : App.Icons.svg('check', 'a5-ok'),
     }));
+    const who = st.name || (A5.actor && A5.actor.name) || 'Novo personagem';
     A5.cur.steps = flushSync(() => mount(AssistantSteps, { target: body, props: {
       steps: stepIcons, selected: st.tab, onselect: (id) => set((s) => { s.tab = id; }, false),
+      head: { name: who, img: tokenUrl(), initial: (who.trim()[0] || '?').toUpperCase(), sub: st.mode === 'up' ? 'Subir de nível' : 'Nível ' + st.level },
     } }));
     const pane = h('div', { class: 'a5-pane' });
-    const T = { regras: tabRegras, classe: tabClasse, especie: tabEspecie, antecedente: tabAntecedente, atributos: tabAtributos, escolhas: tabEscolhas, magias: tabMagias, equip: tabEquip, resumo: tabResumo }[st.tab];
+    const T = { regras: tabRegras, classe: tabClasse, especie: tabEspecie, antecedente: tabAntecedente, atributos: tabAtributos, escolhas: tabEscolhas, magias: tabMagias, equip: tabEquip, aparencia: tabAparencia, resumo: tabResumo }[st.tab];
     T(pane, W);
     if (W[st.tab] && st.tab !== 'resumo') pane.prepend(h('div', { class: 'a5-warns' }, ic('triangle-alert'), h('div', {}, W[st.tab].map((m) => h('div', {}, m)))));
     put(body, pane);
@@ -589,16 +598,35 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
 
   async function finish() {
     const W = warnings();
-    const all = Object.entries(W).filter(([k]) => k !== 'resumo').flatMap(([, v]) => v);
-    if (all.length && !confirm('Ainda há ' + all.length + ' aviso(s):\n\n' + all.slice(0, 12).join('\n') + (all.length > 12 ? '\n…' : '') + '\n\nContinuar mesmo assim?')) return;
+    const groups = Object.entries(W).filter(([k, v]) => k !== 'resumo' && v && v.length);
+    if (groups.length) {
+      // Plano 85: lista por passo; clicar no passo fecha a modal e vai direto para ele
+      const n = groups.reduce((t, [, v]) => t + v.length, 0);
+      let goTo = null, close = null;
+      const body = h('div', { class: 'dlg-list' }, groups.map(([k, v]) => {
+        const step = STEPS.find((x) => x[0] === k) || [k, 'chevron-right', k];
+        return h('div', { class: 'dlg-group' },
+          h('button', { class: 'dlg-group-head', title: 'Ir para o passo ' + step[2], onclick: () => { goTo = k; close && close(false); } }, ic(step[1]), step[2], ic('chevron-right')),
+          v.map((m) => h('div', { class: 'dlg-item' }, ic('triangle-alert'), h('span', {}, m))));
+      }));
+      const go = await App.Dialog.confirm({
+        title: n === 1 ? 'Ainda falta 1 escolha' : 'Ainda faltam ' + n + ' escolhas', warn: true, icon: 'triangle-alert', body,
+        text: (A5.st.mode === 'up' ? 'Você pode aplicar assim e completar depois na ficha.' : 'Você pode criar a ficha assim e completar depois.') + ' Clique num passo para ir direto a ele.',
+        ok: A5.st.mode === 'up' ? 'Aplicar assim' : 'Criar assim', cancel: 'Voltar e escolher', onOpen: (f) => { close = f; },
+      });
+      if (goTo) { set((s) => { s.tab = goTo; }, false); return; }
+      if (!go) return;
+    }
     if (A5.st.mode === 'new') { try { await loadAll(true); } catch { /* sem itens: segue sem o equipamento */ } }
     previewCache = null;
     const st = A5.st;
     if (st.mode === 'new') st.base = Object.assign({}, st.base, baseScores());
     const d = build(st.base0);
     const cb = A5.onDone, name = st.name;
+    let look = null;
+    try { look = await storeLook(); } catch (e) { U.toast('Não consegui guardar as imagens: ' + e.message, 'error'); }
     A5.close();
-    if (cb) cb({ d, name, mode: st.mode });
+    if (cb) cb({ d, name, mode: st.mode, look });
   }
 
   // ---------- Pedaços ----------
@@ -612,11 +640,12 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
     return box;
   }
   // Lista com busca (classe, espécie, antecedente): só a lista redesenha ao digitar
-  function recordList(tab, current, filter, onPick, sub) {
+  function recordList(tab, current, filter, onPick, sub, view) {
     const st = A5.st;
     const wrap = h('div', { class: 'a5-list' });
     let q = (A5.q && A5.q[tab]) || '', edOnly = !(A5.edAll && A5.edAll[tab]);
-    const list = h('div', { class: 'a5-list-items' });
+    const list = h('div', { class: 'a5-list-items' + (view ? ' a5-v-' + view : '') });
+    if (view) wrap.classList.add('a5-list-' + view);
     const candidates = () => X[tab].filter((r) => (!edOnly || !r.edition || r.edition === st.edicao) && (!filter || filter(r)));
     const changeEdition = (checked) => {
       edOnly = checked;
@@ -636,7 +665,12 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
       const words = U.slug(q).split(/[_-]+/).filter(Boolean);
       const L = candidates().filter((r) => sources.matches(r) && (!words.length || words.every((w) => U.slug(r.name + ' ' + (r.source || '')).includes(w))))
         .sort((a, b) => a.name.localeCompare(b.name));
-      for (const r of L.slice(0, 300)) list.append(h('button', { class: 'a5-item' + (r.id === current ? ' on' : ''), 'data-id': r.id, onclick: () => onPick(r) }, h('b', {}, r.name), h('small', {}, sub ? sub(r) : [editionName(r.edition), D5.srcName(r.source)].filter(Boolean).join(' · '))));
+      for (const r of L.slice(0, 300)) {
+        const txt = [h('b', {}, r.name), h('small', {}, sub ? sub(r) : [editionName(r.edition), D5.srcName(r.source)].filter(Boolean).join(' · '))];
+        list.append(view
+          ? h('button', { class: 'a5-item a5-rcard' + (r.id === current ? ' on' : ''), 'data-id': r.id, title: r.name, onclick: () => onPick(r) }, artEl(tab, r, view === 'thumbs' ? 'a5-thumb' : 'a5-rcard-art'), h('div', { class: 'a5-rcard-txt' }, txt))
+          : h('button', { class: 'a5-item' + (r.id === current ? ' on' : ''), 'data-id': r.id, onclick: () => onPick(r) }, txt));
+      }
       if (!L.length) list.append(h('p', { class: 'empty' }, 'Nada encontrado.'));
     };
     put(wrap, h('div', { class: 'a5-search-row' }, h('div', { class: 'search-box' }, ic('search'), h('input', { placeholder: 'Buscar…', value: q, 'data-f': 'a5-q-' + tab, oninput: (e) => { q = e.target.value; (A5.q = A5.q || {})[tab] = q; fill(); } })), sources.element), list);
@@ -646,6 +680,153 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
   }
   const profTxt = (list) => (list || []).map((p) => (KIND_PT[p.kind] || p.kind) + ': ' + [].concat(p.fixed || []).join(', ') + (p.choose ? (p.fixed ? '; ' : '') + p.choose.count + ' entre ' + p.choose.from.join(', ') : '') + (p.any ? ' ' + Object.entries(p.any).map(([k, n]) => n + ' à escolha').join(', ') : ''));
 
+
+  // ---------- Plano 84: ilustrações e imagens do personagem ----------
+  // Ilustração de um registro (classe, subclasse, espécie, antecedente). Sem imagem (ou sem internet): o ícone da etapa.
+  function artEl(kind, r, cls) {
+    const art = D5.artOf(kind, r);
+    const box = h('div', { class: 'a5-art ' + (cls || '') + (art ? '' : ' none'), 'aria-hidden': 'true' }, ic(KIND_ICON[kind] || 'image', 'a5-art-ico'));
+    if (art && art.tile) Object.assign(box.style, D5.tileStyle(art.tile));
+    else if (art && art.url) {
+      const im = h('img', { src: art.url, alt: '', loading: 'lazy', draggable: 'false' });
+      im.onerror = () => { im.remove(); box.classList.add('none'); };
+      box.prepend(im);
+    }
+    return box;
+  }
+  // Banner do topo da etapa: a ilustração da escolha ao fundo, o nome e os dados por cima
+  function hero(kind, r, title, ...meta) {
+    const art = D5.artOf(kind, r);
+    const el = h('div', { class: 'a5-hero' + (art ? '' : ' none'), 'data-hero': kind });
+    if (art && art.tile) el.append(h('div', { class: 'a5-hero-blur', style: D5.tileStyle(art.tile) }), h('div', { class: 'a5-hero-fig', style: D5.tileStyle(art.tile) }));
+    else if (art && art.url) {
+      const im = h('img', { class: 'a5-hero-img', src: art.url, alt: '', draggable: 'false' });
+      im.onerror = () => { im.remove(); el.classList.add('none'); };
+      el.append(im);
+    }
+    el.append(h('div', { class: 'a5-hero-ico' }, ic(KIND_ICON[kind] || 'image')), put(h('div', { class: 'a5-hero-txt' }), title, meta));
+    return el;
+  }
+  // O que foi escolhido, embaixo do nome de cada etapa
+  function stepDetail(id) {
+    const st = A5.st;
+    if (id === 'regras') return editionName(st.edicao) + ' · nível ' + st.level;
+    if (id === 'classe') { const c = byId('classes', st.classId), sb = byId('subclasses', st.subId); return c ? c.name + (sb ? ' · ' + (sb.shortName || sb.name) : '') : ''; }
+    if (id === 'especie') { const sp = byId('species', st.speciesId); return sp ? sp.name + (st.speciesOpt ? ' (' + st.speciesOpt + ')' : '') : ''; }
+    if (id === 'antecedente') { const bg = byId('backgrounds', st.bgId); return bg ? bg.name : ''; }
+    if (id === 'aparencia') return st.name || '';
+    return '';
+  }
+  // Imagens da etapa Aparência: ficam na memória da janela e só são guardadas ao criar a ficha.
+  // Cada imagem ganha um id temporário (a5img_N) em A5.blobs, para o token 3D (Plano 76) funcionar como na mesa.
+  // A5.look = { art, img: ids temporários; artUrl, imgUrl; imgFromArt, artCrop, imgStyle, artY, token3d, size, color, busy }
+  const host = () => App.Assist5eHost || {};
+  let blobSeq = 0;
+  function keepBlob(blob) {
+    const id = 'a5img_' + (++blobSeq);
+    (A5.blobs = A5.blobs || new Map()).set(id, { blob, url: URL.createObjectURL(blob) });
+    return id;
+  }
+  const blobUrl = (id) => (id && A5.blobs && A5.blobs.get(id) ? A5.blobs.get(id).url : null);
+  function dropLook() {
+    for (const b of (A5.blobs || new Map()).values()) URL.revokeObjectURL(b.url);
+    A5.blobs = new Map();
+    A5.look = null;
+  }
+  function freshLook(actor) {
+    return { art: null, artUrl: null, img: null, imgUrl: null, imgFromArt: false, artCrop: null, imgStyle: null, artY: 12, token3d: null,
+      size: actor && actor.size ? actor.size : 1, color: actor && actor.color ? actor.color : U.randColor(), busy: false };
+  }
+  const artUrl = () => (A5.look && A5.look.artUrl) || (A5.actor && A5.actor.art && host().src ? host().src(A5.actor.art) : null);
+  const tokenUrl = () => (A5.look && A5.look.imgUrl) || (A5.actor && A5.actor.img && host().src ? host().src(A5.actor.img) : null);
+  // patch.art / patch.img: Blob (nova imagem) ou null (sem imagem)
+  function lookSet(patch) {
+    const L = A5.look;
+    if (!L) return;
+    const p = Object.assign({}, patch);
+    if ('art' in p) { L.art = p.art ? keepBlob(p.art) : null; L.artUrl = blobUrl(L.art); delete p.art; }
+    if ('img' in p) { L.img = p.img ? keepBlob(p.img) : null; L.imgUrl = blobUrl(L.img); delete p.img; }
+    Object.assign(L, p);
+  }
+  async function busy(fn) {
+    const L = A5.look;
+    if (!L || L.busy) return;
+    L.busy = true; render(true);
+    try { await fn(); } catch (e) { U.toast(e.message, 'error'); }
+    if (A5.look === L) { L.busy = false; render(true); }
+  }
+  // Mesmas regras da mesa (Plano 74): arte nova sem token (ou com token recortado dela) refaz o token por recorte automático
+  async function lookArt(blob) {
+    const L = A5.look;
+    lookSet({ art: blob, artY: 12 });
+    if (!L.img || L.imgFromArt) {
+      const r = await App.SheetArt.cropBlob(L.artUrl, null);
+      lookSet({ img: r.blob, imgFromArt: true, artCrop: r.crop, imgStyle: null });
+    }
+  }
+  const lookArtFile = (f) => busy(async () => { const r = await App.Images.toWebP(f, App.Images.ART); await lookArt(r.blob); });
+  const lookPickArt = async () => { const f = await U.pickFile('image/*'); if (f) lookArtFile(f); };
+  const lookClassArt = () => busy(async () => {
+    const blob = await D5.artBlob(D5.artOf('classes', byId('classes', A5.st.classId)));
+    if (!blob) throw new Error('Esta classe não tem ilustração.');
+    const r = await App.Images.toWebP(blob, App.Images.ART);
+    await lookArt(r.blob);
+  });
+  const lookCrop = async () => {
+    const L = A5.look;
+    if (!L || !L.artUrl) return;
+    const c = await App.SheetArt.crop(L.artUrl, L.artCrop);
+    if (!c) return;
+    busy(async () => { const r = await App.SheetArt.cropBlob(L.artUrl, c); lookSet({ img: r.blob, imgFromArt: true, artCrop: r.crop, imgStyle: null }); });
+  };
+  // Plano 75: token enviado = token pronto (aparece inteiro no mapa)
+  const lookPickToken = async () => {
+    const f = await U.pickFile('image/*');
+    if (f) busy(async () => { const r = await App.Images.toWebP(f, App.Images.TOKEN); lookSet({ img: r.blob, imgFromArt: false, artCrop: null, imgStyle: 'token' }); });
+  };
+  // Plano 76: montar token 3D (o personagem sai por cima da moldura), com as escolhas guardadas para ajustar depois
+  const lookMake3d = async () => {
+    const L = A5.look;
+    if (!L || !App.Token3D) return;
+    const r = await App.Token3D.open({ state: L.token3d, artId: L.art || null, srcOf: blobUrl,
+      storeFile: async (f) => keepBlob((await App.Images.toWebP(f, App.Images.ART)).blob) });
+    if (!r || A5.look !== L) return;
+    lookSet({ img: r.blob, imgFromArt: false, artCrop: null, imgStyle: 'pop', token3d: r.state });
+    render(true);
+  };
+  const lookRemoveArt = () => { const L = A5.look; lookSet(L.imgFromArt ? { art: null, img: null, imgFromArt: false, artCrop: null } : { art: null }); render(true); };
+  const lookRemoveToken = () => { lookSet({ img: null, imgFromArt: false, artCrop: null }); render(true); };
+  // Ao criar: guarda as imagens pelo host da página (ids temporários → ids de verdade).
+  // Em ficha nova volta sempre (tamanho e cor do token); as imagens só entram se foram escolhidas.
+  async function storeLook() {
+    const L = A5.look;
+    if (!L || A5.st.mode !== 'new') return null;
+    const out = { size: L.size, color: L.color };
+    if (!L.art && !L.img) return out;
+    if (!host().store) return out;
+    const real = new Map();
+    const realOf = async (id) => {
+      if (!id || !String(id).startsWith('a5img_')) return id || null;
+      if (!real.has(id)) { const b = A5.blobs.get(id); real.set(id, b ? await host().store(b.blob) : null); }
+      return real.get(id);
+    };
+    if (L.art) Object.assign(out, { art: await realOf(L.art), artY: L.artY });
+    if (L.img) Object.assign(out, { img: await realOf(L.img), imgFromArt: !!L.imgFromArt, artCrop: L.artCrop || null, imgStyle: L.imgStyle || null });
+    if (L.token3d) out.token3d = Object.assign({}, L.token3d, { cutout: await realOf(L.token3d.cutout), bgImage: await realOf(L.token3d.bgImage) });
+    return out;
+  }
+  // Círculo do token (topo das etapas, Aparência e Resumo): como o avatar da mesa (cor e inicial sem imagem; token pronto e 3D inteiros)
+  function tokenCircle(size, name) {
+    const L = A5.look || {}, src = tokenUrl();
+    const style = L.img ? L.imgStyle : A5.actor && A5.actor.img ? A5.actor.imgStyle : null;
+    const ready = !!(src && (style === 'token' || style === 'pop'));
+    const col = U.safeColor(L.color || (A5.actor && A5.actor.color), '#6c4fe0');
+    const el = h('div', { class: 'a5-tok' + (ready ? ' ready' : '') + (src ? '' : ' empty'), style: { width: size + 'px', height: size + 'px' } });
+    if (src) el.append(h('img', { src, alt: '', draggable: 'false' }));
+    else { el.style.background = col; el.append(h('span', { style: { fontSize: Math.round(size * 0.42) + 'px' } }, (String(name || '?').trim()[0] || '?').toUpperCase())); }
+    return el;
+  }
+
   // ---------- Abas ----------
   function tabRegras(pane) {
     const st = A5.st, up = st.mode === 'up';
@@ -653,7 +834,6 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
     put(pane, sec(up ? 'Subir de nível' : 'Regras',
       up ? h('p', { class: 'hint' }, 'A ficha está no nível ' + st.fromLevel + '. Os níveis novos vão para a classe escolhida na etapa Classe (uma das que a ficha tem, ou uma nova). O assistente mostra só o que eles pedem; o resto da ficha (PV atual, itens, moedas, biografia) fica como está.') : null,
       h('div', { class: 'f5-grid3' },
-        !up ? field('Nome do personagem', h('input', { value: st.name, 'data-f': 'a5-name', placeholder: 'Novo personagem', onchange: (e) => set((s) => { s.name = e.target.value.trim(); }) })) : null,
         field('Edição', sel(st.edicao, { 2024: editionName('2024'), 2014: editionName('2014') }, (v) => set((s) => { s.edicao = v; if (!up) { s.classId = s.subId = s.speciesId = s.bgId = null; s.bgFreeAbility = s.bgFreeFeat = false; s.ch = {}; s.spells = { cantrips: [], list: [] }; } }), { disabled: up, 'data-f': 'a5-ed' })),
         field(up ? 'Subir até o nível' : 'Nível', sel(st.level, lvOpts, (v) => set((s) => { s.level = num(v, 1); }), { 'data-f': 'a5-level' })),
         field('Pontos de vida', sel(st.hpMethod, { avg: 'Média (arredondada para cima)', roll: 'Rolar o dado de vida' }, (v) => set((s) => { s.hpMethod = v; }), { 'data-f': 'a5-hp' })))));
@@ -682,14 +862,16 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
           h('b', {}, x.name), h('small', {}, 'nível ' + x.level + ' → ' + (num(x.level) + n) + (x.sub ? ' · ' + (x.sub.shortName || x.sub.name) : '')))),
         h('button', { class: 'a5-item' + (st.ci === nNew ? ' on' : ''), 'data-up': 'nova', onclick: () => pickTarget(nNew, null, null) }, h('b', {}, '+ Classe nova (multiclasse)'), h('small', {}, 'nível 1' + (n > 1 ? ' → ' + n : '')))),
       st.ci === nNew ? recordList('classes', st.classId, (r) => !(st.base0.classes || []).some((x) => x.ref === r.id), (r) => set((s2) => { s2.classId = r.id; s2.subId = null; s2.ch = {}; s2.spells = { cantrips: [], list: [] }; }),
-        (r) => [reqOk(r, st.base0.abil || {}) ? '' : 'pede ' + reqTxt(r), 'd' + r.hd, editionName(r.edition)].filter(Boolean).join(' · ')) : null) :
-      recordList('classes', st.classId, null, (r) => set((s) => { s.classId = r.id; s.subId = null; s.ch = {}; s.spells = { cantrips: [], list: [] }; s.equip = {}; }), (r) => ['d' + r.hd, editionName(r.edition), D5.srcName(r.source)].filter(Boolean).join(' · '));
+        (r) => [reqOk(r, st.base0.abil || {}) ? '' : 'pede ' + reqTxt(r), 'd' + r.hd, editionName(r.edition)].filter(Boolean).join(' · '), 'thumbs') : null) :
+      recordList('classes', st.classId, null, (r) => set((s) => { s.classId = r.id; s.subId = null; s.ch = {}; s.spells = { cantrips: [], list: [] }; s.equip = {}; }, false), (r) => ['d' + r.hd, editionName(r.edition), D5.srcName(r.source)].filter(Boolean).join(' · '), cls ? 'cards' : 'grid');
+    // Sem classe escolhida: a grade de cartões ocupa a etapa toda
+    if (!cls && !up) { put(pane, h('p', { class: 'hint a5-lead' }, 'Escolha a classe do personagem. Ela define o dado de vida, as salvaguardas e o que ele aprende a cada nível.'), left); return; }
     const right = h('div', { class: 'a5-detail' });
     if (cls) {
       const subAt = (cls.subclassLevels || [])[0];
-      put(right, h('h3', { class: 'a5-title' }, cls.name, h('small', { class: 'muted' }, ' ' + editionName(cls.edition) + ' · ' + D5.srcName(cls.source))),
+      put(right, hero('classes', cls, h('h3', { class: 'a5-title' }, cls.name, h('small', { class: 'muted' }, ' ' + editionName(cls.edition) + ' · ' + D5.srcName(cls.source))),
         h('div', { class: 'f5-kv' }, h('span', {}, h('small', { class: 'a5-hit-die' }, 'Dado de vida'), 'd' + cls.hd), h('span', {}, h('small', { class: 'a5-saves' }, 'Salvaguardas'), (cls.saves || []).map((k) => R.AB_PT[k]).join(', ')),
-          cls.spellcasting ? h('span', {}, h('small', {}, 'Conjuração'), R.AB_PT[cls.spellcasting.ability] + ' · ' + cls.spellcasting.progression) : null),
+          cls.spellcasting ? h('span', {}, h('small', {}, 'Conjuração'), R.AB_PT[cls.spellcasting.ability] + ' · ' + cls.spellcasting.progression) : null)),
         up && !target() ? h('div', { class: 'a5-profs' }, h('div', {}, 'Multiclasse: ' + (reqTxt(cls) ? 'pede ' + reqTxt(cls) : 'sem requisito') + '.'), profTxt((cls.multiclass || {}).proficiencies).map((t) => h('div', {}, 'Ganha · ' + t)), h('div', {}, 'Sem salvaguardas nem equipamento inicial.'))
           : h('div', { class: 'a5-profs' }, profTxt(cls.proficiencies).map((t) => h('div', {}, t))));
       if (subAt) {
@@ -700,10 +882,10 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
         const subList = h('div', { class: 'a5-subs' });
         const fillSubs = () => {
           subList.replaceChildren(...visibleSubs().sort((a, b) => a.name.localeCompare(b.name)).map((s) => h('button', {
-            class: 'chip' + (st.subId === s.id ? ' on' : ''), 'data-sub': s.id,
+            class: 'chip a5-subcard' + (st.subId === s.id ? ' on' : ''), 'data-sub': s.id,
             title: D5.srcName(s.source) + (s.copyOf ? ' · do livro de ' + editionName('2014') : ''),
             onclick: () => set((x) => { x.subId = s.id; }),
-          }, subName(s))));
+          }, artEl('subclasses', s, 'a5-subart'), h('span', {}, subName(s)))));
         };
         fillSubs();
         put(right, h('h4', { class: 'a5-subtitle' }, (cls.subclassTitle || 'Subclasse') + ' (nível ' + subAt + ')'),
@@ -711,6 +893,7 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
             up && st.subId && CF >= subAt ? h('p', {}, h('b', {}, (byId('subclasses', st.subId) || {}).name || '')) :
               subList);
         const sub = byId('subclasses', st.subId);
+        if (sub && D5.artOf('subclasses', sub)) put(right, hero('subclasses', sub, h('h4', { class: 'a5-hero-sub' }, sub.name), h('small', { class: 'muted' }, D5.srcName(sub.source))));
         if (sub) put(right, h('div', { class: 'a5-feats' }, (sub.features || []).filter((f) => num(f.level) <= CL).map((f) => h('details', {}, h('summary', {}, f.name + ' · nível ' + f.level), textView(f.text, 1500)))));
       }
       put(right, h('h4', { class: 'a5-features-title' }, 'Características de ' + cls.name + ' até o nível ' + CL),
@@ -723,20 +906,20 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
     const right = h('div', { class: 'a5-detail' });
     if (sp) {
       const sizes = sp.size || [];
-      put(right, h('h3', { class: 'a5-title' }, sp.name, h('small', { class: 'muted' }, ' ' + editionName(sp.edition) + ' · ' + D5.srcName(sp.source))),
+      put(right, hero('species', sp, h('h3', { class: 'a5-title' }, sp.name, h('small', { class: 'muted' }, ' ' + editionName(sp.edition) + ' · ' + D5.srcName(sp.source))),
+          h('div', { class: 'f5-kv' }, h('span', {}, h('small', {}, 'Tamanho'), sizes.map((x) => R.SIZES[x] || x).join(' ou ')),
+            h('span', {}, h('small', {}, 'Deslocamento'), Object.entries(sp.speed || {}).filter(([, v]) => num(v)).map(([k, v]) => (R.SPEEDS[k] || k) + ' ' + (App.Units ? App.Units.dist(num(v)) : v + ' m')).join(', ')))),
         (sp.options || []).length ? field(st.edicao === '2014' ? 'Sub-raça' : 'Linhagem', sel(st.speciesOpt, [{ v: '', label: 'Nenhuma' }].concat(sp.options.map((o) => ({ v: o.name, label: o.name }))), (v) => set((s) => { s.speciesOpt = v; for (const k of Object.keys(s.ch)) if (/^sp(:|ft)/.test(k)) delete s.ch[k]; }), { 'data-f': 'a5-spopt' })) : null,
         sizes.length > 1 ? field('Tamanho', sel(st.size || sizes[sizes.length - 1], sizes.map((x) => ({ v: x, label: R.SIZES[x] || x })), (v) => set((s) => { s.size = v; }), { 'data-f': 'a5-size' })) : null,
-        h('div', { class: 'f5-kv' }, h('span', {}, h('small', {}, 'Tamanho'), sizes.map((x) => R.SIZES[x] || x).join(' ou ')),
-          h('span', {}, h('small', {}, 'Deslocamento'), Object.entries(sp.speed || {}).filter(([, v]) => num(v)).map(([k, v]) => (R.SPEEDS[k] || k) + ' ' + (App.Units ? App.Units.dist(num(v)) : v + ' m')).join(', '))),
         h('div', { class: 'a5-feats' }, (sp.traits || []).concat(((sp.options || []).find((o) => o.name === st.speciesOpt) || {}).traits || []).map((t) => h('details', {}, h('summary', {}, t.name), textView(t.text, 1500)))));
     } else put(right, h('p', { class: 'empty' }, 'Escolha uma espécie na lista.'));
-    put(pane, h('div', { class: 'a5-split' }, recordList('species', st.speciesId, null, (r) => set((s) => { s.speciesId = r.id; s.speciesOpt = ''; s.size = ''; for (const k of Object.keys(s.ch)) if (/^sp(:|ft)/.test(k)) delete s.ch[k]; })), right));
+    put(pane, h('div', { class: 'a5-split' }, recordList('species', st.speciesId, null, (r) => set((s) => { s.speciesId = r.id; s.speciesOpt = ''; s.size = ''; for (const k of Object.keys(s.ch)) if (/^sp(:|ft)/.test(k)) delete s.ch[k]; }), null, 'thumbs'), right));
   }
   function tabAntecedente(pane) {
     const st = A5.st, bg = byId('backgrounds', st.bgId);
     const right = h('div', { class: 'a5-detail' });
     if (bg) {
-      put(right, h('h3', { class: 'a5-title' }, bg.name, h('small', { class: 'muted' }, ' ' + editionName(bg.edition) + ' · ' + D5.srcName(bg.source))),
+      put(right, hero('backgrounds', bg, h('h3', { class: 'a5-title' }, bg.name, h('small', { class: 'muted' }, ' ' + editionName(bg.edition) + ' · ' + D5.srcName(bg.source)))),
         h('div', { class: 'a5-profs' }, profTxt((bg.benefits || {}).proficiencies).map((t) => h('div', {}, t)),
           (bg.feats || []).length ? h('div', {}, 'Talento: ' + bg.feats.map((f, i) => {
             if (!st.bgFreeFeat) return f.name + (f.choice ? ' (' + f.choice + ')' : '');
@@ -759,7 +942,7 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
         }) : null));
       if (bg.description) put(right, h('details', { open: bg.edition === '2024' }, h('summary', {}, 'Texto do antecedente'), textView(bg.description, 3000)));
     } else put(right, h('p', { class: 'empty' }, 'Escolha um antecedente na lista.'));
-    put(pane, h('div', { class: 'a5-split' }, recordList('backgrounds', st.bgId, (r) => !r.variantOf || true, (r) => set((s) => { s.bgId = r.id; s.bgFreeAbility = s.bgFreeFeat = false; s.equip = Object.fromEntries(Object.entries(s.equip).filter(([k]) => !/^bg/.test(k))); for (const k of Object.keys(s.ch)) if (/^(bg|ft:bgft)/.test(k)) delete s.ch[k]; })), right));
+    put(pane, h('div', { class: 'a5-split' }, recordList('backgrounds', st.bgId, (r) => !r.variantOf || true, (r) => set((s) => { s.bgId = r.id; s.bgFreeAbility = s.bgFreeFeat = false; s.equip = Object.fromEntries(Object.entries(s.equip).filter(([k]) => !/^bg/.test(k))); for (const k of Object.keys(s.ch)) if (/^(bg|ft:bgft)/.test(k)) delete s.ch[k]; }), null, 'thumbs'), right));
   }
   // ---------- Atributos (Plano 54: modelo do Roll20) ----------
   const METHOD_TABS = [['standard', 'Conjunto padrão'], ['pointbuy', 'Compra de pontos'], ['roll', 'Rolar'], ['manual', 'Digitar']];
@@ -1019,28 +1202,119 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
       })));
     }
   }
+
+  // ---------- Aparência (Plano 84): nome, imagem do personagem e imagem do token ----------
+  function tabAparencia(pane) {
+    const st = A5.st, L = A5.look || freshLook(null), cls = byId('classes', st.classId);
+    const has = !!L.art, clsArt = cls && D5.artOf('classes', cls);
+    const who = st.name || (A5.actor && A5.actor.name);
+    const name = h('input', { class: 'a5-name-in', value: st.name, 'data-f': 'a5-name', placeholder: (A5.actor && A5.actor.name) || 'Novo personagem', maxlength: 80,
+      onchange: (e) => set((s) => { s.name = e.target.value.trim(); }) });
+    // Imagem do personagem: prévia como o topo da ficha; soltar um arquivo também troca
+    const stage = h('div', { class: 'a5-look-art' + (has ? ' has' : ''), 'data-look': 'art', title: 'Solte uma imagem aqui' });
+    if (has) stage.append(h('div', { class: 'a5-look-bg', style: { backgroundImage: 'url("' + L.artUrl + '")', backgroundPosition: 'center ' + L.artY + '%' } }));
+    stage.append(h('div', { class: 'a5-look-over' }, tokenCircle(84, who),
+      h('div', {}, h('b', { class: 'a5-look-name' }, who || 'Novo personagem'),
+        h('small', {}, stepDetail('classe') || 'Sem classe', stepDetail('especie') ? ' · ' + stepDetail('especie') : ''))));
+    if (!has) stage.append(h('div', { class: 'a5-look-empty' }, ic('image'), h('span', {}, 'Solte aqui a imagem do personagem ou clique em Escolher imagem')));
+    if (L.busy) stage.append(h('div', { class: 'a5-look-busy' }, 'Preparando a imagem…'));
+    stage.addEventListener('dragover', (e) => { if ([...(e.dataTransfer && e.dataTransfer.items) || []].some((x) => x.kind === 'file')) { e.preventDefault(); stage.classList.add('drop'); } });
+    stage.addEventListener('dragleave', () => stage.classList.remove('drop'));
+    stage.addEventListener('drop', (e) => {
+      stage.classList.remove('drop');
+      const f = [...((e.dataTransfer && e.dataTransfer.files) || [])].find((x) => /^image\//.test(x.type));
+      if (!f) return;
+      e.preventDefault();
+      lookArtFile(f);
+    });
+    // Os mesmos textos da ficha na mesa (Configurar → Imagens)
+    const tokTxt = L.imgFromArt ? 'Recortado da imagem do personagem' : L.imgStyle === 'pop' && L.img ? 'Token 3D: o personagem sai da moldura' : L.img ? (L.imgStyle === 'token' ? 'Imagem própria, inteira no mapa' : 'Imagem própria, recortada em círculo') : has ? 'Sem token' : 'Sem token: o mapa mostra a cor e a inicial';
+    const sizeSel = sel(String(L.size || 1), [[0.5, 'Minúsculo (½)'], [1, '1 quadrado'], [2, '2×2'], [3, '3×3'], [4, '4×4'], [6, '6×6']].map(([v, l]) => ({ v: String(v), label: l })),
+      (v) => { L.size = Number(v) || 1; }, { 'data-f': 'a5-tok-size' });
+    const colorIn = h('input', { type: 'color', value: U.safeColor(L.color, '#64748b'), 'data-f': 'a5-tok-color', onchange: (e) => { L.color = e.target.value; render(true); } });
+    const styleSel = sel(L.imgStyle === 'token' ? 'token' : 'portrait', { portrait: 'Retrato (círculo)', token: 'Token pronto (imagem inteira)' },
+      (v) => { L.imgStyle = v === 'token' ? 'token' : null; render(true); }, { 'data-f': 'a5-img-style',
+        title: 'Token pronto: a imagem já tem moldura e vai inteira, do tamanho do token (o padrão de um token enviado). Retrato: recortada em círculo, com o aro do Vésper (o padrão do token recortado da imagem do personagem).' });
+    put(pane,
+      h('p', { class: 'hint a5-lead' }, 'Como o personagem aparece: o nome, a imagem do topo da ficha e o token do mapa. As imagens só são guardadas quando você clica em Criar ficha.'),
+      sec('Nome', field('Nome do personagem', name)),
+      h('div', { class: 'a5-look' },
+        h('section', { class: 'f5-sec a5-look-col' }, h('div', { class: 'f5-sec-head' }, h('h3', {}, 'Imagem do personagem')),
+          stage,
+          h('div', { class: 'row wrap' },
+            btnI(has ? 'image' : 'upload', has ? 'Trocar imagem' : 'Escolher imagem', { class: 'btn small primary', 'data-look-act': 'art', disabled: L.busy, onclick: lookPickArt }),
+            clsArt ? btnI('shield', 'Usar a ilustração da classe', { 'data-look-act': 'class-art', disabled: L.busy, title: 'A ilustração de ' + cls.name + ' vira a imagem do personagem (dá para trocar depois)', onclick: lookClassArt }) : null,
+            has ? btnI('x', 'Remover', { class: 'btn small', 'data-look-act': 'art-remove', onclick: lookRemoveArt }) : null),
+          // Plano 78: qual altura da arte aparece no topo da ficha (igual à mesa: 0 a 60)
+          has ? h('label', { class: 'a5-look-y', title: 'Qual parte da imagem aparece no topo da ficha' }, h('span', { class: 'small-text' }, 'Enquadramento'), h('span', { class: 'muted small-text' }, 'Alto'),
+            h('input', { type: 'range', min: 0, max: 60, step: 1, value: L.artY, 'data-f': 'a5-art-y', 'aria-label': 'Enquadramento da imagem',
+              oninput: (e) => { L.artY = Number(e.target.value); const bg = stage.querySelector('.a5-look-bg'); if (bg) bg.style.backgroundPosition = 'center ' + L.artY + '%'; } }),
+            h('span', { class: 'muted small-text' }, 'Meio')) : null,
+          !cls ? h('p', { class: 'hint' }, 'Escolha a classe para poder usar a ilustração dela.') : !clsArt ? h('p', { class: 'hint' }, cls.name + ' não tem ilustração.') : null),
+        h('section', { class: 'f5-sec a5-look-col a5-look-tokcol' }, h('div', { class: 'f5-sec-head' }, h('h3', {}, 'Token')),
+          h('div', { class: 'a5-look-tok' }, tokenCircle(150, who), h('small', { class: 'muted', 'data-look': 'tok-txt' }, tokTxt)),
+          h('div', { class: 'row wrap a5-look-btns' },
+            has ? btnI('crop', 'Recortar da imagem', { 'data-look-act': 'crop', disabled: L.busy, title: 'Escolha onde o círculo do token pega na imagem do personagem', onclick: lookCrop }) : null,
+            btnI('upload', L.img && !L.imgFromArt && L.imgStyle !== 'pop' ? 'Trocar' : 'Enviar token', { 'data-look-act': 'tok', disabled: L.busy, title: 'Uma imagem própria para o token (ex.: token pronto com moldura)', onclick: lookPickToken }),
+            App.Token3D ? btnI('layers', L.token3d ? 'Ajustar token 3D' : 'Montar token 3D', { 'data-look-act': 't3', disabled: L.busy, title: 'O personagem (PNG sem fundo) sai por cima de uma moldura', onclick: lookMake3d }) : null,
+            L.img ? btnI('x', 'Remover', { 'data-look-act': 'tok-remove', onclick: lookRemoveToken }) : null),
+          h('div', { class: 'f5-grid2 a5-look-tokopts' },
+            field('Tamanho do token', sizeSel),
+            field('Cor', colorIn, { title: 'Sem imagem, o token mostra esta cor com a inicial' }),
+            field('Imagem no tabuleiro', styleSel, { class: 'f5-f a5-span2' })))),
+      A5.actor && (A5.actor.art || A5.actor.img) ? h('p', { class: 'hint' }, 'Se você não escolher imagens aqui, a ficha continua com as que já tem.') : null);
+  }
+
+  // ---------- Resumo (Plano 84): a ficha completa, só para leitura ----------
   function tabResumo(pane, W) {
-    const st = A5.st, P = previewSheet(), c = P.c, d = P.d;
+    const st = A5.st;
     const all = Object.entries(W).filter(([k]) => k !== 'resumo');
-    if (all.length) put(pane, h('div', { class: 'a5-warns' }, ic('triangle-alert'), h('div', {}, h('b', {}, 'Ainda falta (você pode criar mesmo assim):'),
-      all.flatMap(([k, v]) => v.map((m) => h('div', {}, h('button', { class: 'f5-link', onclick: () => set((s) => { s.tab = k; }, false) }, (STEPS.find((x) => x[0] === k) || [0, 0, k])[2] + ': ' + m)))))));
-    else put(pane, h('p', { class: 'a5-allok' }, ic('check'), 'Tudo escolhido.'));
-    const clsTxt = d.classes.filter((x) => x.name).map((x) => x.name + ' ' + x.level + (x.sub ? ' · ' + (x.sub.shortName || x.sub.name) : '')).join(' / ') || '—';
-    put(pane, sec(st.name || (A5.actor && A5.actor.name) || 'Novo personagem',
-      h('div', { class: 'f5-kv' }, h('span', {}, h('small', {}, d.classes.length > 1 ? 'Classes' : 'Classe'), clsTxt),
-        h('span', {}, h('small', {}, 'Espécie'), d.especie ? d.especie.name + (d.especie.option ? ' (' + d.especie.option + ')' : '') : '—'),
-        h('span', {}, h('small', {}, 'Antecedente'), d.antecedente ? d.antecedente.name : '—'),
-        h('span', {}, h('small', {}, 'PV'), String(c.hpMax)), h('span', {}, h('small', {}, 'CA'), String(c.ac)), h('span', {}, h('small', {}, 'Proficiência'), sg(c.pb)),
-        h('span', {}, h('small', {}, 'Iniciativa'), sg(c.init)), c.spell.dc ? h('span', {}, h('small', {}, 'CD de magia'), String(c.spell.dc)) : null),
-      h('div', { class: 'a5-sum-ab' }, R.AB.map((k) => h('div', {}, h('small', {}, R.AB_SH[k]), h('b', {}, String(d.abil[k])), h('span', {}, sg(c.mod[k]))))),
-      h('div', { class: 'a5-profs' },
-        h('div', {}, 'Perícias: ' + (R.SKILLS.filter((s) => num(d.skills[s[0]]) >= 1).map((s) => s[1] + (num(d.skills[s[0]]) >= 2 ? ' (especialista)' : '') + ' ' + sg(c.skill[s[0]].v)).join(', ') || '—')),
-        h('div', {}, 'Salvaguardas: ' + (R.AB.filter((k) => d.saves[k]).map((k) => R.AB_PT[k]).join(', ') || '—')),
-        d.talentos.length ? h('div', {}, 'Talentos: ' + d.talentos.map((t) => t.name).join(', ')) : null,
-        d.magia.list.length ? h('div', {}, 'Magias: ' + d.magia.list.map((s) => s.name).join(', ')) : null,
-        h('div', {}, 'Características: ' + d.caract.length + (d.recursos.length ? ' · Recursos: ' + d.recursos.map((r) => r.name + ' ' + r.max).join(', ') : '')),
-        st.mode === 'new' ? h('div', {}, 'Equipamento: ' + (equipGroups().map((g) => { const lab = st.equip[g.key] || (g.opts[0] && g.opts[0].label), o = g.opts.find((x) => x.label === lab) || g.opts[0]; return o ? o.items.map((it) => it.gold ? (num(it.gold) / 100) + ' PO' : it.type ? typeLabel(it.type) : it.name).join(', ') : ''; }).filter(Boolean).join('; ') || '—')) : null,
-        st.mode === 'up' ? h('div', { class: 'a5-new' }, 'Novo nos níveis ' + (st.fromLevel + 1) + '–' + st.level + ': ' + (d.caract.filter((f) => num(f.level) > st.fromLevel && !(st.base0.caract || []).some((x) => x.name === f.name && num(x.level) === num(f.level))).map((f) => f.name).concat(d.magia.list.filter((x) => !(st.base0.magia.list || []).some((y) => y.ref === x.ref)).map((x) => x.name), d.talentos.filter((t) => !(st.base0.talentos || []).some((y) => y.id === t.id)).map((t) => t.name)).join(', ') || 'PV e proficiência')) : null)));
+    // O que falta fica recolhido, para a ficha aparecer logo
+    const nW = all.reduce((t, [, v]) => t + v.length, 0);
+    if (all.length) put(pane, h('details', { class: 'a5-warns a5-warns-sum', 'data-warns': nW }, h('summary', {}, ic('triangle-alert'), h('b', {}, (nW === 1 ? 'Ainda falta 1 escolha' : 'Ainda faltam ' + nW + ' escolhas') + ' (você pode criar mesmo assim)'), h('span', { class: 'muted small-text' }, 'ver')),
+      h('div', { class: 'a5-warns-list' }, all.flatMap(([k, v]) => v.map((m) => h('div', {}, h('button', { class: 'f5-link', onclick: () => set((s) => { s.tab = k; }, false) }, (STEPS.find((x) => x[0] === k) || [0, 0, k])[2] + ': ' + m)))))));
+    else put(pane, h('p', { class: 'a5-allok' }, ic('check'), 'Tudo escolhido. Esta é a ficha que você vai receber.'));
+    // O equipamento inicial precisa do cadastro de itens
+    if (st.mode === 'new' && !X.items) loadAll(true).then(() => { if (A5.cur && A5.st.tab === 'resumo') render(true); }).catch(() => {});
+    const P = previewSheet(), d = P.d;
+    if (st.mode === 'up') {
+      const isNew = newNames();
+      put(pane, h('div', { class: 'a5-news' }, h('b', {}, 'Novo nos níveis ' + (st.fromLevel + 1) + '–' + st.level + ':'),
+        isNew.size ? [...isNew].map((n) => h('span', { class: 'chip a5-new-chip' }, n)) : h('span', { class: 'muted' }, 'PV e proficiência')));
+    }
+    const a = Object.assign({ id: 'a5-preview', kind: 'pc', color: (A5.look && A5.look.color) || (A5.actor && A5.actor.color) || '#6c4fe0' }, P.a, { name: st.name || (A5.actor && A5.actor.name) || 'Novo personagem' });
+    const wrap = h('div', { class: 'a5-sheet', 'data-preview': 'sheet' });
+    const src = artUrl(), y = A5.look && A5.look.art ? A5.look.artY : (A5.actor && A5.actor.artY != null ? Number(A5.actor.artY) : 12);
+    const ctx = {
+      ro: true, wide: true,
+      edit: () => {},
+      rerender: () => draw(),
+      roll: (label) => U.toast('Na prévia os dados não rolam (' + label + ').'),
+      avatar: (size) => tokenCircle(size, a.name),
+      art: (el) => (src ? App.SheetArt.decorate(el, { src, y }) : el),
+    };
+    const draw = () => {
+      const sc = wrap.closest('.a5-pane'), top = sc ? sc.scrollTop : 0;
+      wrap.replaceChildren(App.Ficha5e.render(a, ctx));
+      if (st.mode === 'up') markNew(wrap);
+      if (sc) sc.scrollTop = top;
+    };
+    draw();
+    put(pane, wrap);
+  }
+  // Subir de nível: o que os níveis novos trazem (características, magias e talentos)
+  function newNames() {
+    const st = A5.st, d = previewSheet().d, b = st.base0 || {};
+    return new Set(d.caract.filter((f) => num(f.level) > st.fromLevel && !(b.caract || []).some((x) => x.name === f.name && num(x.level) === num(f.level))).map((f) => f.name)
+      .concat(d.magia.list.filter((x) => !((b.magia || {}).list || []).some((y) => y.ref === x.ref)).map((x) => x.name),
+        d.talentos.filter((t) => !(b.talentos || []).some((y) => y.id === t.id)).map((t) => t.name)));
+  }
+  function markNew(root) {
+    const isNew = newNames();
+    for (const el of root.querySelectorAll('[data-feat], .f5-spell')) {
+      const n = el.dataset.feat || (el.querySelector('[data-spell-name]') || {}).dataset?.spellName;
+      if (n && isNew.has(n)) { el.classList.add('a5-isnew'); el.title = 'Novo nestes níveis'; }
+    }
   }
 
   // Para os testes: estado e escolhas

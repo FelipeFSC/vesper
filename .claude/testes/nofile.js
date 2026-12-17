@@ -6,7 +6,7 @@ window.addEventListener('load', () => setTimeout(async () => {
   try {
     setInterval(() => document.querySelectorAll('#tut-panel, #tut-spot').forEach((e) => e.remove()), 50);
     const S = App.Store, B = App.Board, UI = App.UI, sc = () => S.currentScene(), g = sc().grid, sid = sc().id;
-    window.confirm = () => true;
+    App.Dialog.confirm = async () => true; // Plano 85
     S.dispatch({ type: 'combat.end' });
     S.dispatch({ type: 'player.upsert', id: 'p1', name: 'Ana', color: '#e0609a' });
     S.dispatch({ type: 'player.upsert', id: 'p2', name: 'Bruno', color: '#4fd17a' });

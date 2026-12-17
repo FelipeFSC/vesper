@@ -1,7 +1,7 @@
 // Plano 51 (parte B): assistente na mesa (rodar com a query padrão ?tutorial, -budget 120000)
 window.addEventListener('error', (e) => { (window.__err = window.__err || []).push(String(e.message)); });
 window.addEventListener('unhandledrejection', (e) => { (window.__err = window.__err || []).push('promise: ' + String(e.reason && e.reason.message || e.reason)); });
-window.confirm = () => true;
+window.addEventListener('DOMContentLoaded', () => { App.Dialog.confirm = async () => true; }); // Plano 85: a modal do sistema responde sim
 window.addEventListener('load', () => setTimeout(async () => {
   const log = [], W = (ms) => new Promise((r) => setTimeout(r, ms)), $ = (q) => document.querySelector(q);
   const ok = (c, m) => { if (!c) (window.__err = window.__err || []).push('FALHOU: ' + m); };
@@ -15,13 +15,21 @@ window.addEventListener('load', () => setTimeout(async () => {
     $('[data-sys="5e-assist"]').click();
     for (let i = 0; i < 200 && !$('.a5-steps'); i++) await W(50);
     ok($('.a5'), 'assistente aberto na mesa');
-    A5.set((s) => { s.name = 'Kael'; s.classId = 'fighter-xphb'; s.speciesId = 'human-xphb'; s.bgId = 'soldier-xphb'; s.level = 2; s.tab = 'resumo'; });
+    A5.set((s) => { s.name = 'Kael'; s.classId = 'fighter-xphb'; s.speciesId = 'human-xphb'; s.bgId = 'soldier-xphb'; s.level = 2; s.tab = 'aparencia'; });
     await W(60);
+    // Plano 84: imagem do personagem pela Aparência (ilustração do Fighter); na mesa vai para os assets da campanha
+    $('[data-look-act="class-art"]').click();
+    for (let i = 0; i < 200 && !(A5.look && A5.look.art && !A5.look.busy); i++) await W(50);
+    ok(A5.look.art && A5.look.img, 'ilustração da classe na Aparência (mesa)');
+    A5.set((s) => { s.tab = 'resumo'; });
+    for (let i = 0; i < 100 && !$('.a5-sheet .f5'); i++) await W(50);
+    ok($('.a5-sheet .sa-bg'), 'Resumo com a arte (mesa)');
     log.push('avisos: ' + JSON.stringify(A5.warnings()));
     $('[data-act="finish"]').click(); await W(600);
     let a = Object.values(S.state.actors).find((x) => x.name === 'Kael');
     ok(a && a.sistema === '5e' && a.dnd5e.classes[0].name === 'Fighter' && a.dnd5e.classes[0].level === 2, 'ficha criada na mesa pelo assistente');
     ok(a.bars[0].max === a.bars[0].value && a.bars[0].max > 10, 'PV cheio: ' + a.bars[0].value + '/' + a.bars[0].max);
+    ok(a.art && a.img && a.imgFromArt && S.assets[a.art] && S.assets[a.img], 'ficha da mesa nasce com a imagem e o token');
     ok(a.dnd5e.itens.length > 0 && a.actions.length > 0, 'equipamento e ações');
     log.push('Kael: ' + a.dnd5e.classes[0].name + ' ' + a.dnd5e.classes[0].level + ' · PV ' + a.bars[0].max + ' · itens ' + a.dnd5e.itens.length + ' · ações ' + a.actions.map((x) => x.name).join(', '));
     // Subir de nível pela janela da mesa

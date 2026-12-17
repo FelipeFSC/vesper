@@ -2,7 +2,7 @@
 // #shot = foto do bloco do Tarrasque; #shotedit = foto do modo editar; #shotlich = foto da conjuração do Lich
 window.addEventListener('error', (e) => { (window.__err = window.__err || []).push(String(e.message)); });
 window.addEventListener('unhandledrejection', (e) => { (window.__err = window.__err || []).push('promise: ' + String(e.reason && e.reason.message || e.reason)); });
-window.confirm = () => true;
+window.addEventListener('DOMContentLoaded', () => { App.Dialog.confirm = async () => true; }); // Plano 85: a modal do sistema responde sim
 window.addEventListener('load', () => setTimeout(async () => {
   const log = [], W = (ms) => new Promise((r) => setTimeout(r, ms)), $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
   const F = App.Ficha, R = App.Regras5e, BS = App.Bestiary, ok = (c, m) => { if (!c) (window.__err = window.__err || []).push('FALHOU: ' + m); };

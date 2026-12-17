@@ -11,7 +11,7 @@ window.addEventListener('load', () => setTimeout(async () => {
     for (let i = 0; i < 100 && !(App.Store.state && App.Store.currentScene()); i++) await W(100);
     const S = App.Store, UI = App.UI;
     let asked = '', answer = true;
-    window.confirm = (m) => { asked = m; return answer; };
+    App.Dialog.confirm = async (o) => { asked = (o.title || '') + ' ' + (o.text || ''); return answer; }; // Plano 85
     const mk = (id, name, extra) => Object.assign({ id, kind: 'monster', name, owner: '', bars: [{ name: 'PV', value: 10, max: 10 }], stats: [], actions: [], testFormula: '1d20+@valor', initFormula: '1d20' }, extra || {});
     S.dispatch({ type: 'actor.add', actor: mk('ac_t1', 'Tarrasque', { source: '5etools' }) });
     S.dispatch({ type: 'actor.add', actor: mk('ac_t2', 'Tarrasque', { source: '5etools' }) });

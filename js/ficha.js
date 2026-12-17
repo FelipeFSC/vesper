@@ -112,7 +112,7 @@ import { binaryAssets, encodeAssets, ImageUrls, referencedAssets, setAsset } fro
       h('div', { class: 'win-body' }, h('div', { class: 'f5-kind' },
         h('button', { 'data-sys': 'generic', onclick: () => pickIt('generic') }, ic('list-ordered'), h('b', {}, 'Genérica'), h('small', {}, 'Atributos, barras e ações livres. Serve para qualquer sistema.')),
         h('button', { 'data-sys': '5e', onclick: () => pickIt('5e') }, ic('shield'), h('b', {}, 'D&D 5ª Edição'), h('small', {}, 'Ficha completa: atributos, perícias, ataques, magias, inventário, ligada aos cadastros. Você preenche.')),
-        h('button', { 'data-sys': '5e-assist', onclick: () => { close(); App.Assist5e.open({ onDone: (res) => { const a = newActor(kind, '5e'); edit((x) => { x.dnd5e = res.d; if (res.name) x.name = res.name; App.Regras5e.apply(x); }); void a; } }); } }, ic('wand'), h('b', {}, 'D&D 5ª Edição - Passo a Passo'), h('small', {}, 'O assistente pergunta classe, espécie, antecedente, atributos e escolhas, e monta a ficha.'))))));
+        h('button', { 'data-sys': '5e-assist', onclick: () => { close(); App.Assist5e.open({ onDone: (res) => { const a = newActor(kind, '5e'); edit((x) => { x.dnd5e = res.d; if (res.name) x.name = res.name; if (res.look) Object.assign(x, res.look); App.Regras5e.apply(x); }); void a; } }); } }, ic('wand'), h('b', {}, 'D&D 5ª Edição - Passo a Passo'), h('small', {}, 'O assistente pergunta classe, espécie, antecedente, atributos e escolhas, e monta a ficha.'))))));
     back.addEventListener('pointerdown', (e) => { if (e.target === back) close(); });
     document.body.append(back);
   }
@@ -375,6 +375,8 @@ import { binaryAssets, encodeAssets, ImageUrls, referencedAssets, setAsset } fro
   // ---------- Plano 74: imagem do personagem (a.art) e imagem do token (a.img), guardadas no navegador ----------
   const pageSrc = (id) => (id ? urls.src(id, F.assets[id]) : null);
   async function storeBlob(blob) { const id = await App.Images.idOf(blob); putAsset(id, blob); return id; }
+  // Plano 84: o assistente guarda as imagens da etapa Aparência por aqui
+  App.Assist5eHost = { store: storeBlob, src: pageSrc };
   async function tokenFromArt(artId, crop) {
     const r = await App.SheetArt.cropBlob(pageSrc(artId), crop);
     return { img: await storeBlob(r.blob), imgFromArt: true, artCrop: r.crop, imgStyle: null };
@@ -601,9 +603,9 @@ import { binaryAssets, encodeAssets, ImageUrls, referencedAssets, setAsset } fro
     F.actors[c.id] = c; select(c.id); save();
   }
   // Exclui como antes (pergunta antes). Só a ficha deste navegador: o bestiário e os arquivos exportados não mudam.
-  function deleteActor(a) {
+  async function deleteActor(a) {
     const bst = a.kind !== 'pc' && (a.source === '5etools' || a.dados5e || a.mineId) ? ' A criatura continua no bestiário.' : '';
-    if (!confirm(`Excluir a ficha "${a.name}" deste navegador?${bst} Arquivos já exportados não são apagados.`)) return;
+    if (!await App.Dialog.confirm({ title: `Excluir a ficha "${a.name}"?`, text: `A ficha sai deste navegador.${bst} Arquivos já exportados não são apagados.`, ok: 'Excluir ficha', danger: true })) return;
     delete F.actors[a.id];
     if (F.sel === a.id) F.sel = null;
     saveNow(); render();

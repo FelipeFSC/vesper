@@ -110,6 +110,7 @@ cena
 - `t.warp = { at, from? }` no token marca um teletransporte; `checkWarps` (board) desenha o brilho e move a câmera de quem controla.
 - `sc.parent` define a sub-cena; `migrate()` limpa pai inexistente (ou pai que é sub-cena). Gatilho antigo só com teletransporte vira portal.
 - `U.toast(msg, tipo, ms, { label, run })`: aviso com botão.
+- `App.Dialog.confirm / prompt / alert({ title, text, body, ok, cancel, danger, icon })` (Plano 85): a modal do sistema para perguntas, em todas as páginas; responde por Promise (`true`/`false`, texto ou `null`). **Nunca** usar `confirm()`, `prompt()` ou `alert()` do navegador.
 
 ## Histórias (Plano 33)
 - IndexedDB `mesarpg`/`kv`: `story:<id>` = {state, assets, savedAt}; `stories` = cartões [{id, name, cover, thumb, thumbOf, savedAt, scenes}]. `App.Storage.currentId` = história aberta (`save()` grava nela e chama `touchCard`).
