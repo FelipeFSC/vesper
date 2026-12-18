@@ -487,7 +487,7 @@ import { binaryAsset, ImageUrls } from '../src/services/image-assets.ts';
     $('#lb-offline').onclick = () => showStories(false);
     $('#st-back').onclick = hideStories;
     $('#lb-sheet').onclick = () => { location.href = 'ficha.html'; };
-    $('#lb-cad').onclick = () => { location.href = 'cadastros.html'; };
+    $('#lb-content').onclick = () => { location.href = 'cadastros.html'; };
     $('#lb-join').onclick = startPlayer;
     $('#lb-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') startPlayer(); });
     $('#lb-pass').addEventListener('keydown', (e) => { if (e.key === 'Enter') startPlayer(); });

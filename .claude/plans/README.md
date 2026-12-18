@@ -109,3 +109,4 @@ A partir da versão 1.0, **cada tarefa começa com um plano** nesta pasta. O usu
 | 83 | [Cor da ficha no chat](83-cor-da-ficha-no-chat.md) | Implementado (testes do usuário) |
 | 84 | [Assistente de personagem mais visual, com imagens e ficha completa no Resumo](84-assistente-de-personagem-visual.md) | Implementado (testes do usuário) |
 | 85 | [Avisos com a modal do sistema](85-avisos-com-a-modal-do-sistema.md) | Implementado (testes do usuário) |
+| 86 | [Biblioteca de Conteúdos no menu principal](86-biblioteca-de-conteudos.md) | Concluído |
