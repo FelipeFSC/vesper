@@ -25,7 +25,7 @@ async function checkPage(url, test, init, imageFixtures = false) {
         const url = route.request().url();
         if (!url.startsWith('https://raw.githubusercontent.com/5etools-mirror-3/5etools-img/main/')) return route.abort();
         await new Promise((resolve) => setTimeout(resolve, 180));
-        if (url.endsWith('/classes/EFA/Artificer.webp')) return route.abort();
+        if (url.endsWith('/classes/EFA/Artificer.webp') || url.endsWith('/backgrounds/XPHB/Acolyte.webp')) return route.abort();
         return route.fulfill({ path: 'imagens/molduras/branco.png', contentType: 'image/png', headers: { 'access-control-allow-origin': '*' } });
       });
     } else await cdp.send('Network.setBlockedURLs', { urls: ['https://*'] });

@@ -487,11 +487,22 @@ button.f5-tx-dice:hover { background: var(--panel3); color: var(--accent-text); 
 .a5-v-grid .a5-rcard-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(22, 22, 26, .95) 0%, rgba(22, 22, 26, 0) 38%); }
 .a5-v-grid .a5-rcard-txt { padding: 0 12px 11px; margin-top: -26px; position: relative; }
 .a5-v-grid .a5-rcard-txt b { font: 600 19px var(--serif); text-shadow: 0 2px 8px rgba(0, 0, 0, .9); }
-/* Coluna de cartões (classe escolhida) */
-.a5-v-cards { gap: 4px; }
-.a5-v-cards .a5-rcard { padding: 4px 8px 4px 4px; }
-.a5-v-cards .a5-rcard-art { width: 54px; height: 48px; border-radius: 7px; }
-.a5-v-cards .a5-rcard-txt b { font: 600 15px var(--serif); }
+/* Listas de classes, espécies e antecedentes: arte ao fundo do cartão. */
+.a5-v-banners { gap: 7px; }
+.a5-v-banners .a5-rcard { position: relative; isolation: isolate; overflow: hidden; flex: 0 0 auto; min-height: 86px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #141219; }
+.a5-v-banners .a5-rcard:hover { border-color: var(--line2); background: var(--panel2); }
+.a5-v-banners .a5-rcard.on { border-color: var(--accent); background: var(--accent-soft); }
+.a5-v-banners .a5-rcard:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -3px; }
+.a5-v-banners .a5-rcard-art { position: absolute; inset: 0; z-index: -1; background: transparent; }
+.a5-v-banners .a5-rcard-art img { left: auto; width: 72%; object-position: center 25%; mask-image: linear-gradient(90deg, transparent, #000 32%); }
+.a5-v-banners .a5-rcard-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(14, 13, 18, .88), rgba(14, 13, 18, .68) 52%, rgba(14, 13, 18, .12)), linear-gradient(0deg, rgba(14, 13, 18, .45), transparent 65%); }
+.a5-v-banners .a5-rcard-art.none { background: radial-gradient(circle at 85% 45%, rgba(108, 79, 224, .24), transparent 65%); }
+.a5-v-banners .a5-rcard-art.none::after { content: none; }
+.a5-v-banners .a5-rcard-art .a5-art-ico { position: absolute; right: 15px; width: 42px; height: 42px; opacity: .24; }
+.a5-v-banners .a5-rcard-art .image-loading { left: 55%; }
+.a5-v-banners .a5-rcard-txt { position: relative; width: 82%; gap: 3px; text-shadow: 0 1px 6px #0e0d12; }
+.a5-v-banners .a5-rcard-txt b { font: 600 17px/1.15 var(--serif); white-space: normal; overflow-wrap: anywhere; }
+.a5-v-banners .a5-rcard-txt small { color: var(--text); line-height: 1.25; opacity: .8; overflow-wrap: anywhere; }
 
 /* Banner do topo da etapa */
 .a5-hero { position: relative; isolation: isolate; overflow: hidden; min-height: 210px; border-radius: 12px; border: 1px solid var(--line); background: #141219; display: flex; align-items: flex-end; padding: 18px 20px; flex: 0 0 auto; }

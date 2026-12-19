@@ -908,7 +908,7 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
         h('button', { class: 'a5-item' + (st.ci === nNew ? ' on' : ''), 'data-up': 'nova', onclick: () => pickTarget(nNew, null, null) }, h('b', {}, '+ Classe nova (multiclasse)'), h('small', {}, 'nível 1' + (n > 1 ? ' → ' + n : '')))),
       st.ci === nNew ? recordList('classes', st.classId, (r) => !(st.base0.classes || []).some((x) => x.ref === r.id), (r) => set((s2) => { s2.classId = r.id; s2.subId = null; s2.ch = {}; s2.spells = { cantrips: [], list: [] }; }),
         (r) => [reqOk(r, st.base0.abil || {}) ? '' : 'pede ' + reqTxt(r), 'd' + r.hd, editionName(r.edition)].filter(Boolean).join(' · '), 'thumbs') : null) :
-      recordList('classes', st.classId, null, (r) => set((s) => { s.classId = r.id; s.subId = null; s.ch = {}; s.spells = { cantrips: [], list: [] }; s.equip = {}; }, false), (r) => ['d' + r.hd, editionName(r.edition), D5.srcName(r.source)].filter(Boolean).join(' · '), cls ? 'cards' : 'grid');
+      recordList('classes', st.classId, null, (r) => set((s) => { s.classId = r.id; s.subId = null; s.ch = {}; s.spells = { cantrips: [], list: [] }; s.equip = {}; }, false), (r) => ['d' + r.hd, editionName(r.edition), D5.srcName(r.source)].filter(Boolean).join(' · '), cls ? 'banners' : 'grid');
     // Sem classe escolhida: a grade de cartões ocupa a etapa toda
     if (!cls && !up) { put(pane, h('p', { class: 'hint a5-lead' }, 'Escolha a classe do personagem. Ela define o dado de vida, as salvaguardas e o que ele aprende a cada nível.'), left); return; }
     const right = h('div', { class: 'a5-detail' });
@@ -958,7 +958,7 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
         sizes.length > 1 ? field('Tamanho', sel(st.size || sizes[sizes.length - 1], sizes.map((x) => ({ v: x, label: R.SIZES[x] || x })), (v) => set((s) => { s.size = v; }), { 'data-f': 'a5-size' })) : null,
         h('div', { class: 'a5-feats' }, (sp.traits || []).concat(((sp.options || []).find((o) => o.name === st.speciesOpt) || {}).traits || []).map((t) => h('details', {}, h('summary', {}, t.name), textView(t.text, 1500)))));
     } else put(right, h('p', { class: 'empty' }, 'Escolha uma espécie na lista.'));
-    put(pane, h('div', { class: 'a5-split' }, recordList('species', st.speciesId, null, (r) => set((s) => { s.speciesId = r.id; s.speciesOpt = ''; s.size = ''; for (const k of Object.keys(s.ch)) if (/^sp(:|ft)/.test(k)) delete s.ch[k]; }), null, 'thumbs'), right));
+    put(pane, h('div', { class: 'a5-split' }, recordList('species', st.speciesId, null, (r) => set((s) => { s.speciesId = r.id; s.speciesOpt = ''; s.size = ''; for (const k of Object.keys(s.ch)) if (/^sp(:|ft)/.test(k)) delete s.ch[k]; }), null, 'banners'), right));
   }
   function tabAntecedente(pane) {
     const st = A5.st, bg = byId('backgrounds', st.bgId);
@@ -987,7 +987,7 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
         }) : null));
       if (bg.description) put(right, h('details', { open: bg.edition === '2024' }, h('summary', {}, 'Texto do antecedente'), textView(bg.description, 3000)));
     } else put(right, h('p', { class: 'empty' }, 'Escolha um antecedente na lista.'));
-    put(pane, h('div', { class: 'a5-split' }, recordList('backgrounds', st.bgId, (r) => !r.variantOf || true, (r) => set((s) => { s.bgId = r.id; s.bgFreeAbility = s.bgFreeFeat = false; s.equip = Object.fromEntries(Object.entries(s.equip).filter(([k]) => !/^bg/.test(k))); for (const k of Object.keys(s.ch)) if (/^(bg|ft:bgft)/.test(k)) delete s.ch[k]; }), null, 'thumbs'), right));
+    put(pane, h('div', { class: 'a5-split' }, recordList('backgrounds', st.bgId, (r) => !r.variantOf || true, (r) => set((s) => { s.bgId = r.id; s.bgFreeAbility = s.bgFreeFeat = false; s.equip = Object.fromEntries(Object.entries(s.equip).filter(([k]) => !/^bg/.test(k))); for (const k of Object.keys(s.ch)) if (/^(bg|ft:bgft)/.test(k)) delete s.ch[k]; }), null, 'banners'), right));
   }
   // ---------- Atributos (Plano 54: modelo do Roll20) ----------
   const METHOD_TABS = [['standard', 'Conjunto padrão'], ['pointbuy', 'Compra de pontos'], ['roll', 'Rolar'], ['manual', 'Digitar']];
