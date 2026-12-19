@@ -110,3 +110,4 @@ A partir da versão 1.0, **cada tarefa começa com um plano** nesta pasta. O usu
 | 84 | [Assistente de personagem mais visual, com imagens e ficha completa no Resumo](84-assistente-de-personagem-visual.md) | Implementado (testes do usuário) |
 | 85 | [Avisos com a modal do sistema](85-avisos-com-a-modal-do-sistema.md) | Implementado (testes do usuário) |
 | 86 | [Biblioteca de Conteúdos no menu principal](86-biblioteca-de-conteudos.md) | Concluído |
+| 87 | [Ilustrações originais e visualização de imagens no assistente](87-ilustracoes-originais-do-assistente.md) | Concluído |

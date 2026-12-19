@@ -10,6 +10,23 @@ window.addEventListener('load', () => setTimeout(async () => {
   log.push = (...x) => { Array.prototype.push.apply(log, x); flush(); return log.length; };
   const change = async (el, v, what) => { ok(el, 'campo ' + (what || v)); if (!el) return; el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); await W(40); };
   const click = async (sel, what) => { const el = $(sel); ok(el, 'achou ' + (what || sel)); if (el) el.click(); await W(40); return el; };
+  const until = async (fn) => { for (let i = 0; i < 100 && !fn(); i++) await W(50); return fn(); };
+  const viewArt = async (kind, id, closeBy = 'Escape') => {
+    const r = App.Dados5e.byId[kind].get(id), selector = '[data-art-view="' + kind + '"]';
+    const button = await until(() => $(selector) && !$(selector).disabled && $(selector));
+    ok(button, 'botão de imagem: ' + id); if (!button) return;
+    const src = App.Dados5e.imgUrl(r.img);
+    ok(button.parentElement.querySelector('.a5-hero-img')?.src === src, 'background original de ' + id);
+    button.click();
+    const image = await until(() => $('.a5-image-stage img')?.naturalWidth && $('.a5-image-stage img'));
+    ok(image && image.src === src && getComputedStyle(image).objectFit === 'contain', 'arte completa de ' + id);
+    ok(r.imgCredit ? $('.a5-image-figure figcaption')?.textContent === r.imgCredit : !$('.a5-image-figure figcaption'), 'crédito de ' + id);
+    ok(!$('.a5-image-stage .image-loading'), 'indicador removido de ' + id);
+    if (closeBy === 'Escape') window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    else if (closeBy === 'outside') $('.a5-image-back').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    else $('.a5-image-modal [aria-label="Fechar imagem"]').click();
+    ok(!$('.a5-image-back') && document.activeElement === button, 'fechamento e foco: ' + id);
+  };
   const junk = (where) => { const p = $('.a5-pane'); if (p) ok(!/\bnull\b|\bundefined\b|\bNaN\b|\[object/.test(p.innerText), 'texto estranho no assistente (' + where + '): ' + (p.innerText.match(/.{0,30}(null|undefined|NaN|\[object).{0,20}/) || [''])[0]); };
   const step = async (id) => { junk('antes de ' + id); await click('[data-step="' + id + '"]', 'etapa ' + id); junk(id); };
   const pickModal = async (q, id) => {
@@ -46,12 +63,18 @@ window.addEventListener('load', () => setTimeout(async () => {
     const cards = $$('.a5-v-grid .a5-item');
     ok(cards.length >= 12, 'grade de classes: ' + cards.length);
     const wizCard = $('.a5-v-grid .a5-item[data-id="wizard-xphb"] .a5-art');
-    ok(wizCard && /ClassesDefault/.test(wizCard.style.backgroundImage) && !wizCard.classList.contains('none'), 'Wizard com a ilustração local');
+    ok(wizCard?.querySelector('img')?.src === App.Dados5e.imgUrl('classes/XPHB/Wizard.webp'), 'Wizard com a ilustração original');
+    ok(wizCard?.querySelector('.image-loading svg')?.children.length === 3, 'SVG de três pontos enquanto a classe carrega');
+    await until(() => wizCard?.querySelector('img')?.naturalWidth);
+    ok(!wizCard?.querySelector('.image-loading'), 'indicador removido ao carregar a classe');
     const artCard = $('.a5-v-grid .a5-item[data-id="artificer-efa"] .a5-art') || $('.a5-v-grid .a5-item[data-id^="artificer"] .a5-art');
+    await until(() => artCard?.classList.contains('none'));
+    ok(artCard?.classList.contains('none') && !artCard.querySelector('.image-loading'), 'falha da imagem termina no ícone padrão');
     log.push('Artífice: ' + (artCard ? (artCard.querySelector('img') ? 'imagem do 5etools' : artCard.classList.contains('none') ? 'sem imagem (ícone)' : '?') : 'fora da lista'));
     await click('.a5-item[data-id="barbarian-xphb"]', 'Barbarian 2024');
     const color = (sel) => getComputedStyle($(sel)).color;
-    ok($('.a5-hero[data-hero="classes"] .a5-hero-fig') && $('.a5-v-cards .a5-item.on[data-id="barbarian-xphb"]'), 'banner com a ilustração e coluna de cartões');
+    ok($('.a5-hero[data-hero="classes"] .a5-hero-img') && $('.a5-v-cards .a5-item.on[data-id="barbarian-xphb"]'), 'banner com a ilustração e coluna de cartões');
+    await viewArt('classes', 'barbarian-xphb');
     ok($('[data-step="classe"] small')?.textContent === 'Barbarian', 'etapa mostra a classe escolhida');
     ok($('.a5-features-title')?.textContent === 'Características de Barbarian até o nível 5', 'título dinâmico das características');
     ok($('.a5-subtitle')?.textContent === 'Barbarian Subclass (nível 3)', 'título da subclasse');
@@ -77,6 +100,8 @@ window.addEventListener('load', () => setTimeout(async () => {
     A5.set((s) => { s.hpMethod = 'avg'; s.tab = 'classe'; });
     await click('[data-sub="wizard-xphb--evoker-xphb"]', 'Evoker');
     ok(A5.st.classId === 'wizard-xphb' && A5.st.subId === 'wizard-xphb--evoker-xphb', 'classe e subclasse');
+    await viewArt('classes', 'wizard-xphb', 'outside');
+    await viewArt('subclasses', 'wizard-xphb--evoker-xphb', 'button');
     if (shot === 'shotclasse') { await W(300); return; }
     await step('especie');
     ok(!$('.a5-list > label'), 'sem checkbox externo em Espécie');
@@ -99,6 +124,7 @@ window.addEventListener('load', () => setTimeout(async () => {
       await click('[data-edition-filter="species"] input', 'voltar à edição 2024');
     }
     await click('.a5-item[data-id="elf-xphb"]', 'Elf 2024');
+    await viewArt('species', 'elf-xphb');
     await change($('[data-f="a5-spopt"]'), 'High Elf Lineage', 'linhagem');
     await step('antecedente');
     ok(!$('.a5-list > label'), 'sem checkbox externo em Antecedente');
@@ -109,6 +135,7 @@ window.addEventListener('load', () => setTimeout(async () => {
     await click('[data-edition-filter="backgrounds"] input', 'voltar aos antecedentes de 2024');
     ok(!$('.a5-item[data-id="sage-phb"]') && $('.a5-item[data-id="sage-xphb"]'), 'lista de antecedentes volta a 2024');
     await click('.a5-item[data-id="sage-xphb"]', 'Sage 2024');
+    await viewArt('backgrounds', 'sage-xphb');
     ok($('.a5-detail details[open]')?.textContent.includes('Texto do antecedente'), 'texto 2024 aberto');
     await click('[data-f="a5-bg-free-ability"]', 'atributos livres');
     ok(A5.needs().find((x) => x.key === 'bg:ab')?.blocks[0].weighted.from.length === 6, 'seis atributos liberados');
@@ -293,9 +320,11 @@ window.addEventListener('load', () => setTimeout(async () => {
     await change($('[data-f="a5-ed"]'), '2014', 'edição');
     await change($('[data-f="a5-level"]'), '4');
     await step('classe'); await click('.a5-item[data-id="fighter-phb"]', 'Fighter 2014');
+    await viewArt('classes', 'fighter-phb');
     await step('especie'); await click('.a5-item[data-id="dwarf-phb"]', 'Dwarf 2014');
     await change($('[data-f="a5-spopt"]'), 'Hill', 'Hill');
     await step('antecedente'); await click('.a5-item[data-id="soldier-phb"]', 'Soldier 2014');
+    ok(!$('.a5-hero[data-hero="backgrounds"] .image-loading') && !$('.a5-hero[data-hero="backgrounds"] [data-art-view]'), 'antecedente sem ilustração não tem indicador nem botão');
     await step('atributos');
     await click('[data-method="pointbuy"]', 'compra de pontos');
     await change($('[data-f="a5-pb-str"]'), '15', 'For 15'); await change($('[data-f="a5-pb-con"]'), '14', 'Con 14'); await change($('[data-f="a5-pb-dex"]'), '13', 'Des 13');

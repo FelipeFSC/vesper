@@ -3,14 +3,19 @@
   let { steps, selected, onselect, head = null }:
     { steps: { id: string; label: string; icon: string; status: string; warn: boolean; detail?: string }[];
       selected: string; onselect: (id: string) => void;
-      head?: { name: string; img: string | null; initial: string; sub: string } | null } = $props();
+      head?: { name: string; img: string | null; initial: string; sub: string;
+        watchImage: (box: HTMLElement, image: HTMLImageElement, src: string, options: { onerror: () => void }) => void } | null } = $props();
+  let tokenFailed = $state(false);
+  function watchToken(node: HTMLImageElement) {
+    if (head?.img && node.parentElement) head.watchImage(node.parentElement, node, head.img, { onerror: () => { tokenFailed = true; } });
+  }
 </script>
 
 <nav class="a5-steps" aria-label="Etapas do assistente">
   {#if head}
     <div class="a5-steps-head">
       <span class="a5-steps-tok">
-        {#if head.img}<img src={head.img} alt="" draggable="false" />{:else}{head.initial}{/if}
+        {#if head.img && !tokenFailed}<img use:watchToken alt="" draggable="false" />{:else}{head.initial}{/if}
       </span>
       <span class="a5-steps-who"><b>{head.name}</b><small>{head.sub}</small></span>
     </div>

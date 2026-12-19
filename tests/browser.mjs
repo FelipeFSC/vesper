@@ -12,7 +12,7 @@ const server = await serve(root, '/vesper/');
 let browser;
 let legacyServer;
 
-async function checkPage(url, test, init) {
+async function checkPage(url, test, init, imageFixtures = false) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 3 });
   try {
     const page = await context.newPage();
@@ -20,7 +20,15 @@ async function checkPage(url, test, init) {
     page.on('pageerror', (error) => errors.push(error.message));
     const cdp = await context.newCDPSession(page);
     await cdp.send('Network.enable');
-    await cdp.send('Network.setBlockedURLs', { urls: ['https://*'] });
+    if (imageFixtures) {
+      await page.route('https://**/*', async (route) => {
+        const url = route.request().url();
+        if (!url.startsWith('https://raw.githubusercontent.com/5etools-mirror-3/5etools-img/main/')) return route.abort();
+        await new Promise((resolve) => setTimeout(resolve, 180));
+        if (url.endsWith('/classes/EFA/Artificer.webp')) return route.abort();
+        return route.fulfill({ path: 'imagens/molduras/branco.png', contentType: 'image/png', headers: { 'access-control-allow-origin': '*' } });
+      });
+    } else await cdp.send('Network.setBlockedURLs', { urls: ['https://*'] });
     if (init) await init(page);
     await page.goto(server.url + url);
     await test(page);
@@ -66,7 +74,7 @@ try {
             assert.ok(rows.some((line) => line.startsWith('final: Pronto')));
             assert.ok(rows.every((line) => !line.includes('NÃO CONCLUIU')));
           }
-        }, (page) => page.addInitScript({ path: '.claude/testes/' + name + '.js' }));
+        }, (page) => page.addInitScript({ path: '.claude/testes/' + name + '.js' }), ['assist5e', 'assist5e_mesa', 'walk'].includes(name));
     }
   } else if (!params.includes('--network')) {
     await checkPage('index.html?tutorial', async (page) => {

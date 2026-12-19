@@ -776,6 +776,14 @@ kbd { font: 500 10.5px/1 var(--mono); padding: 3px 5px; border: 1px solid var(--
 .modal-head { padding: 16px 20px 12px; font: 600 20px/1.2 var(--serif); }
 .modal-body { padding: 4px 20px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
 .modal-foot { padding: 12px 20px; display: flex; justify-content: flex-end; gap: 8px; border-top: 1px solid var(--line); }
+.image-loading { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; pointer-events: none; color: var(--accent-text); }
+.image-loading svg { width: min(36px, 65%); height: auto; fill: currentColor; }
+.image-loading circle { animation: imageDot 1s ease-in-out infinite; }
+.image-loading circle:nth-child(2) { animation-delay: .15s; }
+.image-loading circle:nth-child(3) { animation-delay: .3s; }
+.image-pending { visibility: hidden; }
+@keyframes imageDot { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .image-loading circle { animation: none; } }
 /* Plano 85: modal do sistema para perguntas e avisos (App.Dialog), acima de tudo */
 .dlg-back { z-index: 400; animation: dlgFade .14s ease-out; }
 .dlg { width: min(460px, 100%); animation: dlgIn .16s ease-out; }

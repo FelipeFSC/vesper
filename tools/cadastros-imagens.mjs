@@ -36,6 +36,13 @@ export function loadFluff(SRC) {
   }
   const subMap = new Map(subs.map((f) => [[f.shortName || f.name, f.source, f.className, f.classSource].map(lc).join('|'), f]));
   const subByName = new Map(subs.map((f) => [[f.name, f.source, f.className].map(lc).join('|'), f]));
+  const races = read('fluff-races.json').raceFluff || [], backgrounds = read('fluff-backgrounds.json').backgroundFluff || [];
+  const credits = new Map();
+  for (const f of [...cls, ...subs, ...races, ...backgrounds]) {
+    for (const im of f.images || []) {
+      if (im?.href?.type === 'internal' && im.href.path && im.credit) credits.set(im.href.path, im.credit);
+    }
+  }
   return {
     cls: fluffMap(cls),
     sub: (r) => {
@@ -44,8 +51,9 @@ export function loadFluff(SRC) {
       const im = f && (f.images || []).find((x) => x && x.href && x.href.type === 'internal' && x.href.path);
       return im ? im.href.path : null;
     },
-    race: fluffMap(read('fluff-races.json').raceFluff || []),
-    bg: fluffMap(read('fluff-backgrounds.json').backgroundFluff || []),
+    race: fluffMap(races),
+    bg: fluffMap(backgrounds),
+    credits,
   };
 }
 
@@ -60,6 +68,8 @@ export function addImages(kind, list, F) {
     if (!p && r.copyOf && byId.get(r.copyOf)) p = get(byId.get(r.copyOf));
     if (!p && r.variantOf && byId.get(r.variantOf)) p = get(byId.get(r.variantOf));
     if (p) { r.img = p; n++; } else delete r.img;
+    const credit = F.credits.get(p);
+    if (credit) r.imgCredit = credit; else delete r.imgCredit;
   }
   return n;
 }

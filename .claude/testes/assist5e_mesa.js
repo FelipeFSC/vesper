@@ -15,6 +15,14 @@ window.addEventListener('load', () => setTimeout(async () => {
     $('[data-sys="5e-assist"]').click();
     for (let i = 0; i < 200 && !$('.a5-steps'); i++) await W(50);
     ok($('.a5'), 'assistente aberto na mesa');
+    A5.set((s) => { s.classId = 'fighter-xphb'; s.tab = 'classe'; });
+    for (let i = 0; i < 100 && !$('[data-art-view="classes"]:not(:disabled)'); i++) await W(50);
+    const view = $('[data-art-view="classes"]:not(:disabled)');
+    ok(view, 'botão da ilustração na mesa');
+    view?.click();
+    ok($('.a5-image-modal figcaption')?.textContent === App.Dados5e.byId.classes.get('fighter-xphb').imgCredit, 'crédito na modal da mesa');
+    $('.a5-image-modal [aria-label="Fechar imagem"]')?.click();
+    ok(!$('.a5-image-modal') && A5.st.classId === 'fighter-xphb', 'fechamento preserva a classe da mesa');
     A5.set((s) => { s.name = 'Kael'; s.classId = 'fighter-xphb'; s.speciesId = 'human-xphb'; s.bgId = 'soldier-xphb'; s.level = 2; s.tab = 'aparencia'; });
     await W(60);
     // Plano 84: imagem do personagem pela Aparência (ilustração do Fighter); na mesa vai para os assets da campanha

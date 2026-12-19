@@ -89,6 +89,15 @@ window.addEventListener('load', () => setTimeout(async () => {
       const i = T.i, st = T.steps[i]; await W(300);
       const spot = st.spot ? (!document.querySelector('#tut-spot').hidden ? 'spot ok' : 'SEM SPOT') : '-';
       if (actions[i]) await actions[i]();
+      if (st.title === 'Veja as ilustrações do personagem') {
+        await App.Assist5e.open({});
+        App.Assist5e.set((s) => { s.tab = 'classe'; s.classId = 'fighter-xphb'; });
+        for (let k = 0; k < 100 && !q('[data-art-view="classes"]:not(:disabled)'); k++) await W(50);
+        click('[data-art-view="classes"]:not(:disabled)');
+        if (!q('.a5-image-modal')) throw new Error('modal de ilustração não abriu');
+        click('.a5-image-modal [aria-label="Fechar imagem"]');
+        App.Assist5e.close();
+      }
       // Plano 70: o resultado das rolagens chega depois dos dados (2,4 s, em fila); espera o passo concluir (até 10 s)
       if (st.done) { await W(600); for (let k = 0; k < 47 && T.i === i && !T.doneAt; k++) await W(200); } else await W(200);
       let res;

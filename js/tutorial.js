@@ -410,6 +410,8 @@
 
     { ch: 'Fim', title: 'Leia o texto das magias',
       body: `Ao criar uma ficha de D&D 5e pelo passo a passo, ou ao abrir uma ficha 5e, clique no botão com ícone de <b>livro</b> ao lado da magia. Ele mostra a descrição completa, inclusive o uso em níveis superiores quando houver. Clique fora do painel ou aperte <b>Esc</b> para fechá-lo. O botão não escolhe nem prepara a magia.` },
+    { ch: 'Fim', title: 'Veja as ilustrações do personagem',
+      body: `No passo a passo de D&D 5e, clique no botão com ícone de <b>imagem</b> no fundo da descrição da classe, subclasse, espécie ou antecedente. A janela mostra a ilustração inteira e o crédito do artista, quando informado. Feche pelo X, clicando fora ou apertando <b>Esc</b>.` },
     { ch: 'Fim', title: 'Pronto',
       body: `Você já sabe usar:
         <ul><li>Tokens, painel e PV rápido</li><li>Ataque com alcance, alvo e dano automático</li><li>Magia em área com resistência e custo</li>
