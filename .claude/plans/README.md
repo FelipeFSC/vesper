@@ -113,3 +113,4 @@ A partir da versão 1.0, **cada tarefa começa com um plano** nesta pasta. O usu
 | 87 | [Ilustrações originais e visualização de imagens no assistente](87-ilustracoes-originais-do-assistente.md) | Concluído |
 | 88 | [Arte nas seleções de antecedentes](88-imagens-nas-selecoes-de-antecedentes.md) | Concluído |
 | 89 | [Arte nas seleções de classes e espécies](89-arte-nas-selecoes-de-classes-e-especies.md) | Concluído |
+| 90 | [Faixa panorâmica de subclasses](90-faixa-panoramica-de-subclasses.md) | Concluído |

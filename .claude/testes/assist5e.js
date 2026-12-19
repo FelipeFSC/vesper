@@ -101,8 +101,25 @@ window.addEventListener('load', () => setTimeout(async () => {
     A5.set((s) => { s.hpMethod = 'roll'; s.tab = 'escolhas'; });
     ok($('[data-f="a5-hpr-2"]') && !$('[data-step="regras"] [data-f="a5-hpr-2"]'), 'dados de vida na etapa Escolhas após selecionar classe');
     A5.set((s) => { s.hpMethod = 'avg'; s.tab = 'classe'; });
+    const strip = $('.a5-subs');
+    await until(() => !$('.a5-sub-arrow.next')?.disabled && $('.a5-sub-arrow.prev')?.disabled);
+    ok(strip && strip.scrollWidth > strip.clientWidth && $('.a5-sub-arrow.prev')?.disabled, 'faixa panorâmica com rolagem e limite inicial');
+    ok(getComputedStyle(strip).scrollbarWidth === 'none' && getComputedStyle(strip.querySelector('.a5-sub-name')).color === 'rgb(255, 255, 255)', 'barra horizontal oculta e nomes brancos');
+    await click('.a5-sub-arrow.next', 'avançar subclasses');
+    const distance = strip.firstElementChild.getBoundingClientRect().width + parseFloat(getComputedStyle(strip).columnGap);
+    await until(() => strip.scrollLeft >= distance - 2 && !$('.a5-sub-arrow.prev')?.disabled);
+    ok(strip.scrollLeft > 10, 'seta avança a faixa');
+    await click('.a5-sub-arrow.prev', 'voltar subclasses');
+    await until(() => strip.scrollLeft <= 1);
+    ok(strip.scrollLeft <= 1, 'seta volta ao início');
     await click('[data-sub="wizard-xphb--evoker-xphb"]', 'Evoker');
     ok(A5.st.classId === 'wizard-xphb' && A5.st.subId === 'wizard-xphb--evoker-xphb', 'classe e subclasse');
+    const selectedSub = $('.a5-subcard.on[data-sub="wizard-xphb--evoker-xphb"]');
+    await until(() => selectedSub?.querySelector('img')?.naturalWidth);
+    const selectedRect = selectedSub?.getBoundingClientRect(), stripRect = $('.a5-subs')?.getBoundingClientRect();
+    ok(selectedRect && selectedRect.height > selectedRect.width && selectedRect.left >= stripRect.left - 3 && selectedRect.right <= stripRect.right + 3, 'cartão vertical selecionado visível na faixa');
+    ok(getComputedStyle(selectedSub.querySelector('.a5-sub-name')).color === 'rgb(255, 255, 255)', 'nome branco na subclasse selecionada');
+    ok(selectedSub?.getAttribute('aria-pressed') === 'true' && selectedSub?.querySelector('img')?.src === App.Dados5e.imgUrl('classes/XPHB/Evoker Wizard.webp') && !selectedSub.querySelector('.image-loading'), 'seleção ilustrada e carregamento concluído');
     await viewArt('classes', 'wizard-xphb', 'outside');
     await viewArt('subclasses', 'wizard-xphb--evoker-xphb', 'button');
     if (shot === 'shotclasse') { await W(300); return; }

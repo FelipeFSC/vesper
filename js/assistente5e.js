@@ -535,6 +535,7 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
       cancelled = true;
       dropLook();
       if (A5.cur?.back === back) {
+        A5.cur.subCarouselObserver?.disconnect();
         if (A5.cur.steps) void unmount(A5.cur.steps);
         A5.cur = null;
       }
@@ -558,6 +559,8 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
 
   function render(keepScroll) {
     if (!A5.cur) return;
+    A5.cur.subCarouselObserver?.disconnect();
+    A5.cur.subCarouselObserver = null;
     closeArtPreview();
     App.Ficha5e.closeSpellBook();
     const st = A5.st, box = A5.cur.box;
@@ -924,19 +927,54 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
         const visibleSubs = () => subs.filter((s) => A5.edAll?.classes || !s.edition || s.edition === st.edicao);
         const subName = (s) => visibleSubs().some((other) => other !== s && other.name === s.name && other.edition !== s.edition)
           ? s.name + ' (' + D5.editionShort(s.edition) + ')' : s.name;
-        const subList = h('div', { class: 'a5-subs' });
-        const fillSubs = () => {
-          subList.replaceChildren(...visibleSubs().sort((a, b) => a.name.localeCompare(b.name)).map((s) => h('button', {
-            class: 'chip a5-subcard' + (st.subId === s.id ? ' on' : ''), 'data-sub': s.id,
+        const oldList = A5.cur.box.querySelector('.a5-subs');
+        const previousScroll = oldList?.dataset.classId === cls.id ? oldList.scrollLeft : 0;
+        const focusedSub = document.activeElement?.dataset.sub;
+        const subList = h('div', { class: 'a5-subs', 'data-class-id': cls.id, role: 'group', 'aria-label': 'Escolher subclasse' });
+        subList.append(...visibleSubs().sort((a, b) => a.name.localeCompare(b.name)).map((s) => h('button', {
+            class: 'a5-subcard' + (st.subId === s.id ? ' on' : ''), 'data-sub': s.id, type: 'button', 'aria-pressed': String(st.subId === s.id),
             title: D5.srcName(s.source) + (s.copyOf ? ' · do livro de ' + editionName('2014') : ''),
             onclick: () => set((x) => { x.subId = s.id; }),
-          }, artEl('subclasses', s, 'a5-subart'), h('span', {}, subName(s)))));
+          }, artEl('subclasses', s, 'a5-subart'), h('span', { class: 'a5-sub-name' }, subName(s)))));
+        const move = (direction) => {
+          const card = subList.firstElementChild;
+          if (!card) return;
+          const gap = parseFloat(getComputedStyle(subList).columnGap) || 0;
+          subList.scrollBy({ left: direction * (card.getBoundingClientRect().width + gap), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
         };
-        fillSubs();
+        subList.addEventListener('keydown', (e) => {
+          if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+          e.preventDefault(); e.stopPropagation();
+          move(e.key === 'ArrowLeft' ? -1 : 1);
+        });
+        const prev = iconBtn('chevron-left', 'Subclasses anteriores', () => move(-1), { class: 'icon-btn a5-sub-arrow prev', type: 'button', disabled: true });
+        const next = iconBtn('chevron-right', 'Próximas subclasses', () => move(1), { class: 'icon-btn a5-sub-arrow next', type: 'button', disabled: true });
+        const carousel = h('div', { class: 'a5-sub-carousel' }, subList, prev, next);
+        const updateArrows = () => {
+          const limit = subList.scrollWidth - subList.clientWidth;
+          prev.hidden = next.hidden = limit <= 1;
+          prev.disabled = subList.scrollLeft <= 1;
+          next.disabled = subList.scrollLeft >= limit - 1;
+        };
+        subList.addEventListener('scroll', updateArrows, { passive: true });
+        requestAnimationFrame(() => {
+          if (!subList.isConnected) return;
+          subList.scrollLeft = previousScroll;
+          const selected = subList.querySelector('.a5-subcard.on');
+          if (selected) {
+            const a = selected.getBoundingClientRect(), b = subList.getBoundingClientRect();
+            if (a.left < b.left || a.right > b.right) subList.scrollLeft += a.left - b.left - 3;
+            if (focusedSub === selected.dataset.sub) selected.focus({ preventScroll: true });
+          }
+          updateArrows();
+          const observer = new ResizeObserver(updateArrows);
+          observer.observe(subList);
+          if (A5.cur) A5.cur.subCarouselObserver = observer;
+        });
         put(right, h('h4', { class: 'a5-subtitle' }, (cls.subclassTitle || 'Subclasse') + ' (nível ' + subAt + ')'),
           CL < subAt ? h('p', { class: 'hint' }, 'Escolhida no nível ' + subAt + ' de ' + cls.name + '.') :
             up && st.subId && CF >= subAt ? h('p', {}, h('b', {}, (byId('subclasses', st.subId) || {}).name || '')) :
-              subList);
+              carousel);
         const sub = byId('subclasses', st.subId);
         if (sub && D5.artOf('subclasses', sub)) put(right, hero('subclasses', sub, h('h4', { class: 'a5-hero-sub' }, sub.name), h('small', { class: 'muted' }, D5.srcName(sub.source))));
         if (sub) put(right, h('div', { class: 'a5-feats' }, (sub.features || []).filter((f) => num(f.level) <= CL).map((f) => h('details', {}, h('summary', {}, f.name + ' · nível ' + f.level), textView(f.text, 1500)))));

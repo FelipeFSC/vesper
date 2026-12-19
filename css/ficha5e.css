@@ -245,7 +245,8 @@
 .a5-detail .f5-kv small.a5-saves { color: #e89142; }
 .a5-title { margin: 0; font: 600 22px var(--serif); }
 .a5-profs { font-size: 12.5px; color: var(--muted); display: flex; flex-direction: column; gap: 2px; }
-.a5-subs { display: flex; flex-wrap: wrap; gap: 5px; }
+.a5-subs { display: flex; gap: 10px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scroll-padding-inline: 3px; scrollbar-width: none; padding: 3px; }
+.a5-subs::-webkit-scrollbar { display: none; }
 .a5-feats { display: flex; flex-direction: column; gap: 2px; }
 .a5-feats details { border-bottom: 1px solid var(--line); padding: 4px 0; }
 .a5-feats details.new summary { color: var(--accent-text); }
@@ -535,10 +536,23 @@ button.f5-tx-dice:hover { background: var(--panel3); color: var(--accent-text); 
 .a5-warns-sum > summary .muted { margin-left: auto; }
 .a5-warns-sum[open] > summary .muted { visibility: hidden; }
 .a5-warns-list { display: flex; flex-direction: column; gap: 2px; padding: 8px 0 0 28px; }
-/* Subclasses com miniatura */
-.a5 .chip.a5-subcard { display: inline-flex; align-items: center; gap: 7px; padding: 3px 11px 3px 3px; }
-.a5-subart { width: 26px; height: 26px; border-radius: 50%; }
-.a5-subart .a5-art-ico { width: 60%; height: 60%; }
+/* Subclasses em faixa panorâmica */
+.a5-sub-carousel { position: relative; min-width: 0; flex: 0 0 auto; }
+.a5-subcard { position: relative; isolation: isolate; display: flex; flex: 0 0 clamp(140px, calc((100% - 30px) / 4), 176px); aspect-ratio: 3 / 4.4; align-items: flex-end; justify-content: center; min-width: 0; overflow: hidden; padding: 12px 8px; border: 2px solid var(--line2); border-radius: 12px; background: #141219; color: #fff; cursor: pointer; scroll-snap-align: start; }
+.a5-subcard:hover { border-color: var(--accent-hi); }
+.a5-subcard.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.a5-subcard:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -5px; }
+.a5-subart { position: absolute; inset: 0; z-index: -1; }
+.a5-subart img { object-position: center 20%; }
+.a5-subart::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, #141219 0%, rgba(20, 18, 25, .86) 15%, rgba(20, 18, 25, .12) 48%, transparent 72%); }
+.a5-subart .a5-art-ico { width: 42%; height: 42%; }
+.a5-sub-name { position: relative; font: 600 17px/1.15 var(--serif); text-shadow: 0 2px 5px #0e0d12; text-align: center; overflow-wrap: anywhere; }
+.a5-sub-arrow { position: absolute; top: 50%; transform: translateY(-50%); z-index: 3; width: 34px; height: 34px; border-radius: 50%; background: rgba(20, 18, 25, .93); border: 1px solid var(--line2); color: var(--text); }
+.a5-sub-arrow.prev { left: 2px; }
+.a5-sub-arrow.next { right: 2px; }
+.a5-sub-arrow[hidden] { display: none; }
+.a5-sub-arrow:disabled { opacity: .35; background: rgba(20, 18, 25, .93); }
+.a5-sub-arrow:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 
 /* Aparência */
 .a5-name-in { font: 600 20px var(--serif); max-width: 440px; }
