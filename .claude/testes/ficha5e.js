@@ -227,6 +227,19 @@ window.addEventListener('load', () => setTimeout(async () => {
     await tab('caract');
     await pick('feat-add', 'alert', 'alert-xphb');
     ok(F.actors[w.id].dnd5e.talentos.length === 1, 'talento');
+    const talentTitle = $('.f5-feat-row [data-feature-source="Talento"]');
+    ok(talentTitle && getComputedStyle(talentTitle).color === 'rgb(217, 87, 79)', 'talento vermelho na ficha');
+    $('[data-act="feat-new"]').click(); await W(40);
+    const featureIndex = F.actors[w.id].dnd5e.caract.length - 1;
+    for (const [source, expected] of [['Classe', 'rgb(217, 164, 65)'], ['Subclasse', 'rgb(91, 139, 224)'], ['Espécie', 'rgb(79, 178, 122)'], ['Antecedente', 'rgb(184, 135, 99)'], ['Talento', 'rgb(217, 87, 79)']]) {
+      await change($('[data-f="ft-src-' + featureIndex + '"]'), source);
+      const title = $('.f5-feat[data-feat="Nova característica"] .f5-feature-title');
+      ok(title && title.dataset.featureSource === source && getComputedStyle(title).color === expected, 'cor da característica editável: ' + source);
+      if (['Espécie', 'Antecedente', 'Talento'].includes(source)) ok(title && getComputedStyle(title).fontWeight === '700', 'negrito da característica editável: ' + source);
+    }
+    await change($('[data-f="ft-src-' + featureIndex + '"]'), 'Outro');
+    ok($('.f5-feat[data-feat="Nova característica"] .f5-feature-title')?.dataset.featureSource === 'Outro', 'origem Outra sem cor de categoria');
+    $('.f5-feat[data-feat="Nova característica"] [aria-label="Remover"]').click(); await W(40);
     if (shot === 'shotcaract') { $('.f5-feat .f5-link').click(); await W(200); return; }
     noJunk('Características');
     await tab('bio');

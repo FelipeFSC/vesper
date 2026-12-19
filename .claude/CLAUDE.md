@@ -12,6 +12,7 @@ Leia antes de qualquer tarefa:
 | [docs/regras.md](docs/regras.md) | Regras de trabalho do usuário. **Obrigatório.** |
 | [docs/arquitetura.md](docs/arquitetura.md) | Como o código é organizado: estado, ações, rede, arquivos |
 | [docs/funcionalidades.md](docs/funcionalidades.md) | O que o sistema faz hoje e as regras de jogo de cada parte |
+| [docs/tipografia.md](docs/tipografia.md) | Famílias tipográficas, hierarquia visual e usos das fontes no projeto |
 | [docs/testes.md](docs/testes.md) | Como testar no navegador sem tela (e não deixar processos rodando) |
 | [plans/README.md](plans/README.md) | Como trabalhamos com planos a partir da 1.0 |
 

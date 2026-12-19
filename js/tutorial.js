@@ -409,7 +409,7 @@
       enter: () => { App.UI.setViewAs(null); if (App.UI.mode !== 'edit') App.UI.setMode('edit'); App.UI.leftTab = 'scenes'; App.UI.refresh(); } },
 
     { ch: 'Fim', title: 'Leia o texto das magias',
-      body: `Ao criar uma ficha de D&D 5e pelo passo a passo, ou ao abrir uma ficha 5e, clique no botão com ícone de <b>livro</b> ao lado da magia. Ele mostra a descrição completa, inclusive o uso em níveis superiores quando houver. Clique fora do painel ou aperte <b>Esc</b> para fechá-lo. O botão não escolhe nem prepara a magia.` },
+      body: `Ao criar uma ficha de D&D 5e pelo passo a passo, ou ao abrir uma ficha 5e, clique no botão com ícone de <b>livro</b> ao lado da magia. Ele mostra a descrição completa, inclusive o uso em níveis superiores quando houver. Clique fora do painel ou aperte <b>Esc</b> para fechá-lo. O botão não escolhe nem prepara a magia. Os títulos das características usam a cor da origem: classe em amarelo-alaranjado, subclasse em azul, espécie em verde, antecedente em marrom e talento em vermelho.` },
     { ch: 'Fim', title: 'Veja as ilustrações do personagem',
       body: `No passo a passo de D&D 5e, navegue pelas subclasses com as setas da faixa de cartões ilustrados. Clique no botão com ícone de <b>imagem</b> no fundo da descrição da classe, subclasse, espécie ou antecedente. A janela mostra a ilustração inteira e o crédito do artista, quando informado. Feche pelo X, clicando fora ou apertando <b>Esc</b>.` },
     { ch: 'Fim', title: 'Pronto',

@@ -783,7 +783,7 @@ import InventoryItems from '../src/ui/InventoryItems.svelte';
       const open = F5.open.has(f.id);
       return h('div', { class: 'f5-feat' + (open ? ' open' : ''), 'data-feat': f.name },
         h('div', { class: 'f5-feat-row' },
-          h('button', { class: 'f5-link grow', onclick: () => { toggle(f.id); K.ctx.rerender(); } }, ic(open ? 'chevron-down' : 'chevron-right'), f.name),
+          h('button', { class: 'f5-link grow f5-feature-title', 'data-feature-source': list === 'talentos' ? 'Talento' : f.source || 'Outro', onclick: () => { toggle(f.id); K.ctx.rerender(); } }, ic(open ? 'chevron-down' : 'chevron-right'), f.name),
           f.level ? h('span', { class: 'muted small-text' }, 'nível ' + f.level) : null,
           !ro ? iconBtn('x', 'Remover', () => upd((dd) => { dd[list].splice(i, 1); })) : null),
         open ? h('div', { class: 'f5-feat-body' },
@@ -796,14 +796,14 @@ import InventoryItems from '../src/ui/InventoryItems.svelte';
     for (const src of SOURCES) {
       const L = d.caract.map((f, i) => [f, i]).filter(([f]) => (f.source || 'Outro') === src);
       if (!L.length) continue;
-      pane.append(sec(src === 'Classe' ? 'shield' : src === 'Subclasse' ? 'git-branch' : src === 'Espécie' ? 'footprints' : src === 'Antecedente' ? 'scroll-text' : 'star', src, null,
+      pane.append(sec(src === 'Classe' ? 'shield' : src === 'Subclasse' ? 'git-branch' : src === 'Espécie' ? 'footprints' : src === 'Antecedente' ? 'scroll-text' : 'star', h('span', { class: 'f5-feature-title', 'data-feature-source': src }, src), null,
         h('div', { class: 'f5-feats' }, L.map(([f, i]) => featRow(f, i, 'caract')))));
     }
     if (!d.caract.length) pane.append(h('p', { class: 'empty' }, 'Nenhuma característica. Escolha a classe, a espécie e o antecedente em Principal e use "Trazer as características".'));
     if (!ro) pane.append(h('div', { class: 'row wrap' }, btnI('plus', 'Característica', { 'data-act': 'feat-new', onclick: () => upd((dd) => { const f = { id: U.uid('ft_'), source: 'Outro', name: 'Nova característica', level: null, text: '' }; dd.caract.push(f); F5.open.add(f.id); }) })));
     // Talentos
     const bgFeats = d.antecedente && d.antecedente.feats ? d.antecedente.feats.filter((f) => !d.talentos.some((t) => t.ref === f.ref)) : [];
-    pane.append(sec('award', 'Talentos', !ro ? h('div', { class: 'row' },
+    pane.append(sec('award', h('span', { class: 'f5-feature-title', 'data-feature-source': 'Talento' }, 'Talentos'), !ro ? h('div', { class: 'row' },
       bgFeats.length ? btnI('download', 'Do antecedente: ' + bgFeats.map((f) => f.name).join(', '), { 'data-act': 'feat-bg', onclick: async () => {
         const recs = await Promise.all(bgFeats.map((f) => App.Dados5e.get('feats', f.ref)));
         upd((dd) => { bgFeats.forEach((f, j) => { const r = recs[j]; dd.talentos.push({ id: U.uid('tl_'), ref: f.ref, name: f.name, source: r ? r.source : '', text: r ? r.description || '' : '' }); }); });

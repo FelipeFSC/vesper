@@ -114,3 +114,4 @@ A partir da versão 1.0, **cada tarefa começa com um plano** nesta pasta. O usu
 | 88 | [Arte nas seleções de antecedentes](88-imagens-nas-selecoes-de-antecedentes.md) | Concluído |
 | 89 | [Arte nas seleções de classes e espécies](89-arte-nas-selecoes-de-classes-e-especies.md) | Concluído |
 | 90 | [Faixa panorâmica de subclasses](90-faixa-panoramica-de-subclasses.md) | Concluído |
+| 91 | [Formatação das características no assistente e na ficha](91-formatacao-de-caracteristicas.md) | Concluído |

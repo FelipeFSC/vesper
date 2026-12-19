@@ -84,6 +84,18 @@ window.addEventListener('load', () => setTimeout(async () => {
     ok(color('.a5-subtitle') === 'rgb(91, 139, 224)', 'subclasse azul');
     ok(color('.a5-hit-die') === 'rgb(217, 87, 79)', 'dado de vida vermelho');
     ok(color('.a5-saves') === 'rgb(232, 145, 66)', 'salvaguardas laranja');
+    // Plano 91: exemplo de Druida de nível 8, com todas as proficiências e características.
+    A5.set((s) => { s.classId = 'druid-xphb'; s.subId = 'druid-xphb--land-xphb'; s.level = 8; });
+    const labels = $$('.a5-class-profs strong').map((el) => el.textContent);
+    ok(['Proficiências', 'Armadura:', 'Arma:', 'Ferramenta:', 'Perícia:'].every((label) => labels.includes(label)), 'título e rótulos das proficiências em negrito');
+    const profTitle = $('.a5-profs-title');
+    ok(profTitle && getComputedStyle(profTitle).fontFamily.includes('EB Garamond') && getComputedStyle(profTitle).fontWeight === '700', 'título Proficiências em EB Garamond e negrito');
+    const featureTypography = (el) => { const s = getComputedStyle(el); return s.fontFamily.includes('Inter') && s.fontSize === '13px' && s.fontWeight === '700' && s.textTransform === 'none' && s.letterSpacing === 'normal'; };
+    const primal = $$('summary[data-feature-source="Classe"]').find((el) => el.textContent === 'Nível 1: Primal Order');
+    const land = $$('summary[data-feature-source="Subclasse"]').find((el) => el.textContent === 'Nível 3: Circle of the Land');
+    ok(primal && featureTypography(primal) && getComputedStyle(primal).color === 'rgb(217, 164, 65)', 'título da classe começa pelo nível e usa Inter 13 em negrito e a cor da seção');
+    ok(land && featureTypography(land) && getComputedStyle(land).color === 'rgb(91, 139, 224)', 'título da subclasse começa pelo nível e usa Inter 13 em negrito e a cor da seção');
+    A5.set((s) => { s.classId = 'barbarian-xphb'; s.subId = null; s.level = 5; });
     ok($('.a5-source-filter') || $('.f5-source-filter'), 'filtro de fonte na lista de classes');
     const sourceButton = $('.a5-search-row .f5-source-filter > button');
     const searchInput = $('.a5-search-row .search-box input');
@@ -154,6 +166,8 @@ window.addEventListener('load', () => setTimeout(async () => {
     spSearch.value = ''; spSearch.dispatchEvent(new Event('input'));
     await click('.a5-item[data-id="elf-xphb"]', 'Elf 2024');
     ok($('.a5-v-banners .a5-item.on[data-id="elf-xphb"]') && A5.st.speciesId === 'elf-xphb', 'cartão selecionado e espécie aplicada');
+    ok(color('summary[data-feature-source="Espécie"]') === 'rgb(79, 178, 122)', 'características de espécie verdes');
+    ok(getComputedStyle($('summary[data-feature-source="Espécie"]')).fontWeight === '700', 'características de espécie em negrito');
     await viewArt('species', 'elf-xphb');
     await change($('[data-f="a5-spopt"]'), 'High Elf Lineage', 'linhagem');
     await step('antecedente');
@@ -178,6 +192,8 @@ window.addEventListener('load', () => setTimeout(async () => {
     ok(sageCard?.querySelector('img')?.src === App.Dados5e.imgUrl('backgrounds/XPHB/Sage.webp') && getComputedStyle(sageCard.querySelector('.a5-rcard-art')).position === 'absolute' && !sageCard.querySelector('.image-loading'), 'arte original ao fundo do cartão, carregamento concluído');
     bgSearch.value = ''; bgSearch.dispatchEvent(new Event('input'));
     await click('.a5-item[data-id="sage-xphb"]', 'Sage 2024');
+    ok(color('summary[data-feature-source="Antecedente"]') === 'rgb(184, 135, 99)' && color('.a5-profs [data-feature-source="Talento"]') === 'rgb(217, 87, 79)', 'antecedente marrom e talento vermelho');
+    ok(['summary[data-feature-source="Antecedente"]', '.a5-profs [data-feature-source="Talento"]'].every((sel) => getComputedStyle($(sel)).fontWeight === '700'), 'antecedente e talento em negrito');
     ok($('.a5-v-banners .a5-item.on[data-id="sage-xphb"]') && A5.st.bgId === 'sage-xphb', 'cartão selecionado e antecedente aplicado');
     await viewArt('backgrounds', 'sage-xphb');
     ok($('.a5-detail details[open]')?.textContent.includes('Texto do antecedente'), 'texto 2024 aberto');
@@ -309,6 +325,12 @@ window.addEventListener('load', () => setTimeout(async () => {
     const prevAc = $('.a5-sheet [data-box="ac"] b')?.textContent;
     const tabBtn = [...$$('.a5-sheet button')].find((b) => /Magias/.test(b.textContent));
     if (tabBtn) { tabBtn.click(); await W(80); ok($('.a5-sheet .f5-spell'), 'aba Magias da prévia abre'); }
+    await click('.a5-sheet [data-tab5="caract"]', 'Características na prévia');
+    for (const [src, expected] of [['Classe', 'rgb(217, 164, 65)'], ['Subclasse', 'rgb(91, 139, 224)'], ['Espécie', 'rgb(79, 178, 122)'], ['Talento', 'rgb(217, 87, 79)']]) {
+      const title = $('.a5-sheet .f5-feat-row [data-feature-source="' + src + '"]');
+      ok(title && getComputedStyle(title).color === expected, 'cor da origem no Resumo: ' + src);
+    }
+    await click('.a5-sheet [data-tab5="magias"]', 'voltar à prévia de magias');
     const W1 = A5.warnings();
     log.push('avisos no resumo: ' + JSON.stringify(W1));
     ok(!Object.keys(W1).length, 'sem avisos');
@@ -415,7 +437,7 @@ window.addEventListener('load', () => setTimeout(async () => {
     await A5.open({});
     A5.set((s) => { s.classId = 'cleric-xphb'; s.level = 3; s.tab = 'classe'; });
     ok($('[data-sub="cleric-xphb--life-xphb"]') && !$('[data-sub="cleric-xphb--life-phb"]') && !$('.a5-source-row'), 'subclasses respeitam a edição e não têm filtro Fonte próprio');
-    ok(getComputedStyle($('.a5-subtitle')).color === getComputedStyle(document.documentElement).getPropertyValue('--gold').trim() || getComputedStyle($('.a5-subtitle')).color === 'rgb(210, 162, 76)', 'título da subclasse amarelo');
+    ok(getComputedStyle($('.a5-subtitle')).color === 'rgb(91, 139, 224)', 'título da subclasse azul');
     await click('.a5-search-row .f5-source-filter > button', 'filtro da classe');
     await click('[data-edition-filter="classes"] input', 'mostrar subclasses das duas edições');
     ok($('[data-sub="cleric-xphb--life-xphb"]')?.textContent.includes('(5.5e)') && $('[data-sub="cleric-xphb--life-phb"]')?.textContent.includes('(5e)'), 'subclasses homônimas identificadas');

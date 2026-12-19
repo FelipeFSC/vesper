@@ -683,7 +683,12 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
     setTimeout(() => { const on = list.querySelector('.a5-item.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' }); }, 0);
     return wrap;
   }
-  const profTxt = (list) => (list || []).map((p) => (KIND_PT[p.kind] || p.kind) + ': ' + [].concat(p.fixed || []).join(', ') + (p.choose ? (p.fixed ? '; ' : '') + p.choose.count + ' entre ' + p.choose.from.join(', ') : '') + (p.any ? ' ' + Object.entries(p.any).map(([k, n]) => n + ' à escolha').join(', ') : ''));
+  const profRows = (list, highlight = false, prefix = '') => (list || []).map((p) => {
+    const label = (KIND_PT[p.kind] || p.kind) + ':';
+    const value = [].concat(p.fixed || []).join(', ') + (p.choose ? (p.fixed ? '; ' : '') + p.choose.count + ' entre ' + p.choose.from.join(', ') : '') + (p.any ? ' ' + Object.entries(p.any).map(([k, n]) => n + ' à escolha').join(', ') : '');
+    return h('div', {}, prefix, highlight && ['armor', 'weapon', 'tool', 'skill'].includes(p.kind) ? h('strong', {}, label) : label, ' ' + value);
+  });
+  const featureLevelTitle = (f) => (f.level ? 'Nível ' + f.level + ': ' : '') + f.name;
 
 
   // ---------- Plano 84: ilustrações e imagens do personagem ----------
@@ -920,8 +925,8 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
       put(right, hero('classes', cls, h('h3', { class: 'a5-title' }, cls.name, h('small', { class: 'muted' }, ' ' + editionName(cls.edition) + ' · ' + D5.srcName(cls.source))),
         h('div', { class: 'f5-kv' }, h('span', {}, h('small', { class: 'a5-hit-die' }, 'Dado de vida'), 'd' + cls.hd), h('span', {}, h('small', { class: 'a5-saves' }, 'Salvaguardas'), (cls.saves || []).map((k) => R.AB_PT[k]).join(', ')),
           cls.spellcasting ? h('span', {}, h('small', {}, 'Conjuração'), R.AB_PT[cls.spellcasting.ability] + ' · ' + cls.spellcasting.progression) : null)),
-        up && !target() ? h('div', { class: 'a5-profs' }, h('div', {}, 'Multiclasse: ' + (reqTxt(cls) ? 'pede ' + reqTxt(cls) : 'sem requisito') + '.'), profTxt((cls.multiclass || {}).proficiencies).map((t) => h('div', {}, 'Ganha · ' + t)), h('div', {}, 'Sem salvaguardas nem equipamento inicial.'))
-          : h('div', { class: 'a5-profs' }, profTxt(cls.proficiencies).map((t) => h('div', {}, t))));
+        up && !target() ? h('div', { class: 'a5-profs a5-class-profs' }, h('div', {}, 'Multiclasse: ' + (reqTxt(cls) ? 'pede ' + reqTxt(cls) : 'sem requisito') + '.'), h('strong', { class: 'a5-profs-title' }, 'Proficiências'), profRows((cls.multiclass || {}).proficiencies, true, 'Ganha · '), h('div', {}, 'Sem salvaguardas nem equipamento inicial.'))
+          : h('div', { class: 'a5-profs a5-class-profs' }, h('strong', { class: 'a5-profs-title' }, 'Proficiências'), profRows(cls.proficiencies, true)));
       if (subAt) {
         const subs = X.subclasses.filter((s) => s.classId === cls.id);
         const visibleSubs = () => subs.filter((s) => A5.edAll?.classes || !s.edition || s.edition === st.edicao);
@@ -971,16 +976,16 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
           observer.observe(subList);
           if (A5.cur) A5.cur.subCarouselObserver = observer;
         });
-        put(right, h('h4', { class: 'a5-subtitle' }, (cls.subclassTitle || 'Subclasse') + ' (nível ' + subAt + ')'),
+        put(right, h('h4', { class: 'a5-subtitle f5-feature-title', 'data-feature-source': 'Subclasse' }, (cls.subclassTitle || 'Subclasse') + ' (nível ' + subAt + ')'),
           CL < subAt ? h('p', { class: 'hint' }, 'Escolhida no nível ' + subAt + ' de ' + cls.name + '.') :
             up && st.subId && CF >= subAt ? h('p', {}, h('b', {}, (byId('subclasses', st.subId) || {}).name || '')) :
               carousel);
         const sub = byId('subclasses', st.subId);
         if (sub && D5.artOf('subclasses', sub)) put(right, hero('subclasses', sub, h('h4', { class: 'a5-hero-sub' }, sub.name), h('small', { class: 'muted' }, D5.srcName(sub.source))));
-        if (sub) put(right, h('div', { class: 'a5-feats' }, (sub.features || []).filter((f) => num(f.level) <= CL).map((f) => h('details', {}, h('summary', {}, f.name + ' · nível ' + f.level), textView(f.text, 1500)))));
+        if (sub) put(right, h('div', { class: 'a5-feats' }, (sub.features || []).filter((f) => num(f.level) <= CL).map((f) => h('details', {}, h('summary', { class: 'a5-feature-heading f5-feature-title', 'data-feature-source': 'Subclasse' }, featureLevelTitle(f)), textView(f.text, 1500)))));
       }
-      put(right, h('h4', { class: 'a5-features-title' }, 'Características de ' + cls.name + ' até o nível ' + CL),
-        h('div', { class: 'a5-feats' }, (cls.features || []).filter((f) => num(f.level) <= CL).map((f) => h('details', { class: num(f.level) > CF && up ? 'new' : '' }, h('summary', {}, f.name + ' · nível ' + f.level + (num(f.level) > CF && up ? ' · novo' : '')), textView(f.text, 1500)))));
+      put(right, h('h4', { class: 'a5-features-title f5-feature-title', 'data-feature-source': 'Classe' }, 'Características de ' + cls.name + ' até o nível ' + CL),
+        h('div', { class: 'a5-feats' }, (cls.features || []).filter((f) => num(f.level) <= CL).map((f) => h('details', { class: num(f.level) > CF && up ? 'new' : '' }, h('summary', { class: 'a5-feature-heading f5-feature-title', 'data-feature-source': 'Classe' }, featureLevelTitle(f) + (num(f.level) > CF && up ? ' · novo' : '')), textView(f.text, 1500)))));
     } else put(right, h('p', { class: 'empty' }, 'Escolha uma classe na lista.'));
     put(pane, h('div', { class: 'a5-split' }, left, right));
   }
@@ -994,7 +999,7 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
             h('span', {}, h('small', {}, 'Deslocamento'), Object.entries(sp.speed || {}).filter(([, v]) => num(v)).map(([k, v]) => (R.SPEEDS[k] || k) + ' ' + (App.Units ? App.Units.dist(num(v)) : v + ' m')).join(', ')))),
         (sp.options || []).length ? field(st.edicao === '2014' ? 'Sub-raça' : 'Linhagem', sel(st.speciesOpt, [{ v: '', label: 'Nenhuma' }].concat(sp.options.map((o) => ({ v: o.name, label: o.name }))), (v) => set((s) => { s.speciesOpt = v; for (const k of Object.keys(s.ch)) if (/^sp(:|ft)/.test(k)) delete s.ch[k]; }), { 'data-f': 'a5-spopt' })) : null,
         sizes.length > 1 ? field('Tamanho', sel(st.size || sizes[sizes.length - 1], sizes.map((x) => ({ v: x, label: R.SIZES[x] || x })), (v) => set((s) => { s.size = v; }), { 'data-f': 'a5-size' })) : null,
-        h('div', { class: 'a5-feats' }, (sp.traits || []).concat(((sp.options || []).find((o) => o.name === st.speciesOpt) || {}).traits || []).map((t) => h('details', {}, h('summary', {}, t.name), textView(t.text, 1500)))));
+        h('div', { class: 'a5-feats' }, (sp.traits || []).concat(((sp.options || []).find((o) => o.name === st.speciesOpt) || {}).traits || []).map((t) => h('details', {}, h('summary', { class: 'f5-feature-title', 'data-feature-source': 'Espécie' }, t.name), textView(t.text, 1500)))));
     } else put(right, h('p', { class: 'empty' }, 'Escolha uma espécie na lista.'));
     put(pane, h('div', { class: 'a5-split' }, recordList('species', st.speciesId, null, (r) => set((s) => { s.speciesId = r.id; s.speciesOpt = ''; s.size = ''; for (const k of Object.keys(s.ch)) if (/^sp(:|ft)/.test(k)) delete s.ch[k]; }), null, 'banners'), right));
   }
@@ -1003,27 +1008,28 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
     const right = h('div', { class: 'a5-detail' });
     if (bg) {
       put(right, hero('backgrounds', bg, h('h3', { class: 'a5-title' }, bg.name, h('small', { class: 'muted' }, ' ' + editionName(bg.edition) + ' · ' + D5.srcName(bg.source)))),
-        h('div', { class: 'a5-profs' }, profTxt((bg.benefits || {}).proficiencies).map((t) => h('div', {}, t)),
-          (bg.feats || []).length ? h('div', {}, 'Talento: ' + bg.feats.map((f, i) => {
-            if (!st.bgFreeFeat) return f.name + (f.choice ? ' (' + f.choice + ')' : '');
+        h('div', { class: 'a5-profs' }, profRows((bg.benefits || {}).proficiencies),
+          (bg.feats || []).length ? h('div', {}, 'Talento: ', bg.feats.flatMap((f, i) => {
+            const sep = i ? ', ' : '';
+            if (!st.bgFreeFeat) return [sep, h('span', { class: 'f5-feature-title', 'data-feature-source': 'Talento' }, f.name), f.choice ? ' (' + f.choice + ')' : ''];
             const chosen = byId('feats', st.ch['bgft:' + i]);
-            return chosen ? chosen.name : 'pendente';
-          }).join(', ')) : null,
+            return [sep, chosen ? h('span', { class: 'f5-feature-title', 'data-feature-source': 'Talento' }, chosen.name) : 'pendente'];
+          })) : null,
           (bg.benefits && bg.benefits.ability || []).length ? h('div', {}, 'Atributos: ' + (st.bgFreeAbility ? R.AB : ((bg.benefits.ability[0].weighted || {}).from || [])).map((k) => R.AB_PT[k]).join(', ') + ' (escolha na aba Atributos)') : null),
-        bg.feature ? h('details', { open: true }, h('summary', {}, bg.feature.name), textView(bg.feature.text, 1500)) : null);
+        bg.feature ? h('details', { open: true }, h('summary', { class: 'f5-feature-title', 'data-feature-source': 'Antecedente' }, bg.feature.name), textView(bg.feature.text, 1500)) : null);
       if (bg.edition === '2024') put(right, h('div', { class: 'a5-bg-free' },
         (bg.benefits?.ability || []).length ? h('label', { class: 'check-row' }, h('input', { type: 'checkbox', checked: st.bgFreeAbility, 'data-f': 'a5-bg-free-ability', onchange: (e) => set((s) => { s.bgFreeAbility = e.target.checked; delete s.ch['bg:ab']; }) }), 'Atributos livres para os bônus do antecedente') : null,
         (bg.feats || []).some((f) => f.feat) ? h('label', { class: 'check-row' }, h('input', { type: 'checkbox', checked: st.bgFreeFeat, 'data-f': 'a5-bg-free-feat', onchange: (e) => set((s) => { s.bgFreeFeat = e.target.checked; for (const k of Object.keys(s.ch)) if (/^(bgft:|ft:bgft:)/.test(k)) delete s.ch[k]; }) }), 'Talento de Origem livre') : null,
         st.bgFreeFeat ? (bg.feats || []).map((f, i) => {
           if (!f.feat) return null;
           const chosen = byId('feats', st.ch['bgft:' + i]);
-          return h('div', { class: 'row wrap' }, h('span', {}, chosen ? chosen.name : 'Escolha um Talento de Origem'),
+          return h('div', { class: 'row wrap' }, chosen ? h('span', { class: 'f5-feature-title', 'data-feature-source': 'Talento' }, chosen.name) : h('span', {}, 'Escolha um Talento de Origem'),
             btnI('library', chosen ? 'Trocar talento' : 'Escolher talento', { 'data-bg-feat': i, onclick: () => App.Ficha5e.pick('feats', { edition: '2024', filter: (r) => r.category === 'Origin', title: 'Talento de Origem' }, (r) => set((s) => {
               s.ch['bgft:' + i] = r.id;
               for (const k of Object.keys(s.ch)) if (k.startsWith('ft:bgft:' + i)) delete s.ch[k];
             })) }));
         }) : null));
-      if (bg.description) put(right, h('details', { open: bg.edition === '2024' }, h('summary', {}, 'Texto do antecedente'), textView(bg.description, 3000)));
+      if (bg.description) put(right, h('details', { open: bg.edition === '2024' }, h('summary', { class: 'f5-feature-title', 'data-feature-source': 'Antecedente' }, 'Texto do antecedente'), textView(bg.description, 3000)));
     } else put(right, h('p', { class: 'empty' }, 'Escolha um antecedente na lista.'));
     put(pane, h('div', { class: 'a5-split' }, recordList('backgrounds', st.bgId, (r) => !r.variantOf || true, (r) => set((s) => { s.bgId = r.id; s.bgFreeAbility = s.bgFreeFeat = false; s.equip = Object.fromEntries(Object.entries(s.equip).filter(([k]) => !/^bg/.test(k))); for (const k of Object.keys(s.ch)) if (/^(bg|ft:bgft)/.test(k)) delete s.ch[k]; }), null, 'banners'), right));
   }
@@ -1178,10 +1184,10 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
           h('button', { class: 'chip' + (val.mode === 'feat' ? ' on' : ''), 'data-asi': c.key + '=feat', onclick: () => set((s) => { s.ch[c.key] = { mode: 'feat', feat: null }; }) }, 'Talento')));
         if (val.mode === 'feat') {
           const f = byId('feats', val.feat);
-          put(body, h('div', { class: 'row' }, f ? h('b', {}, f.name) : h('span', { class: 'muted' }, 'Nenhum talento escolhido.'),
+          put(body, h('div', { class: 'row' }, f ? h('b', { class: 'f5-feature-title', 'data-feature-source': 'Talento' }, f.name) : h('span', { class: 'muted' }, 'Nenhum talento escolhido.'),
             btnI('library', f ? 'Trocar' : 'Escolher talento', { 'data-pickfeat': c.key, onclick: () => App.Ficha5e.pick('feats', { edition: st.edicao, extra: { label: st.edicao === '2024' ? 'Só talentos gerais' : 'Esconder dons épicos', test: (r) => st.edicao === '2024' ? r.category === 'General' || r.category === 'Ability Score Improvement' : r.category !== 'Epic Boon' } },
               (r) => set((s) => { s.ch[c.key] = { mode: 'feat', feat: r.id }; for (const k of Object.keys(s.ch)) if (k.startsWith('ft:' + c.key)) delete s.ch[k]; })) })));
-          if (f) put(body, h('details', {}, h('summary', {}, 'Texto do talento'), textView(f.description, 2000)));
+          if (f) put(body, h('details', {}, h('summary', { class: 'f5-feature-title', 'data-feature-source': 'Talento' }, 'Texto do talento'), textView(f.description, 2000)));
           return h('div', { class: 'a5-ch' + (ok ? ' ok' : ''), 'data-choice': c.key }, head, body);
         }
         if (val.mode !== 'asi') return h('div', { class: 'a5-ch' + (ok ? ' ok' : ''), 'data-choice': c.key }, head, body);
