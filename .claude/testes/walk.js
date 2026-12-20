@@ -103,6 +103,12 @@ window.addEventListener('load', () => setTimeout(async () => {
       }
       if (st.title === 'Veja as ilustrações do personagem') {
         await App.Assist5e.open({});
+        for (const [step, id] of [['especie', 'elf-xphb'], ['antecedente', 'sage-xphb']]) {
+          App.Assist5e.set((s) => { s.tab = step; });
+          if (!q('.a5-v-grid')) throw new Error('grade inicial não abriu em ' + step);
+          click('.a5-v-grid [data-id="' + id + '"]');
+          if (!q('.a5-v-banners') || !q('.a5-detail')) throw new Error('detalhes não abriram em ' + step);
+        }
         App.Assist5e.set((s) => { s.tab = 'classe'; s.classId = 'fighter-xphb'; });
         for (let k = 0; k < 100 && !q('[data-art-view="classes"]:not(:disabled)'); k++) await W(50);
         click('[data-art-view="classes"]:not(:disabled)');

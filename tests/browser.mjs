@@ -133,6 +133,34 @@ try {
       assert.ok(await desc.locator('tbody tr').count() >= 3);
       assert.match(await desc.locator('tbody').textContent(), /6d12 psychic damage/);
     });
+  } else if (params.includes('--origin-grid')) {
+    await checkPage('ficha.html', async (page) => {
+      await page.waitForFunction(() => window.App?.Ficha?.ready);
+      await page.evaluate(() => App.Assist5e.open({}));
+      const grid = page.locator('.a5-v-grid');
+      for (const width of [1280, 390]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.evaluate(() => App.Assist5e.set((s) => { s.speciesId = s.bgId = null; s.tab = 'especie'; }));
+        for (const [tab, id] of [['especie', 'elf-xphb'], ['antecedente', 'sage-xphb']]) {
+          await page.locator(`[data-step="${tab}"]`).click();
+          await grid.waitFor();
+          assert.equal(await page.locator('.a5-split').count(), 0);
+          assert.ok(await grid.locator('.a5-item').count() > 5);
+          assert.ok(await grid.evaluate((el) => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth));
+          await grid.locator(`[data-id="${id}"]`).click();
+          assert.equal(await page.locator('.a5-v-banners .a5-item.on').getAttribute('data-id'), id);
+          assert.equal(await page.locator('.a5-detail').count(), 1);
+          assert.equal(await grid.count(), 0);
+        }
+      }
+      await page.evaluate(() => App.Fontes.setSelection(App.Fontes.selection().filter((source) => source !== 'XPHB')));
+      await grid.waitFor();
+      assert.equal(await page.evaluate(() => App.Assist5e.st.bgId), null);
+      await page.locator('[data-step="especie"]').click();
+      await grid.waitFor();
+      assert.equal(await page.evaluate(() => App.Assist5e.st.speciesId), null);
+      await page.evaluate(() => App.Assist5e.close());
+    });
   } else if (params.includes('--house-rules')) {
     await checkPage('ficha.html', async (page) => {
       await page.waitForFunction(() => window.App?.Ficha?.ready);

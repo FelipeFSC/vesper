@@ -1049,6 +1049,8 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
   }
   function tabEspecie(pane) {
     const st = A5.st, sp = byId('species', st.speciesId);
+    const left = recordList('species', st.speciesId, null, (r) => set((s) => { s.speciesId = r.id; s.speciesOpt = ''; s.size = ''; for (const k of Object.keys(s.ch)) if (/^(sp(:|ft)|ft:spft:)/.test(k)) delete s.ch[k]; }, !!sp), null, sp ? 'banners' : 'grid');
+    if (!sp) { put(pane, h('p', { class: 'hint a5-lead' }, 'Escolha a espécie do personagem.'), left); return; }
     const right = h('div', { class: 'a5-detail' });
     if (sp) {
       const sizes = sp.size || [];
@@ -1058,11 +1060,13 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
         (sp.options || []).length ? field(st.edicao === '2014' ? 'Sub-raça' : 'Linhagem', sel(st.speciesOpt, [{ v: '', label: 'Nenhuma' }].concat(App.Fontes.speciesOptions(sp).map((o) => { const label = App.Fontes.speciesOptionLabel(sp, o); return { v: label, label }; })), (v) => set((s) => { s.speciesOpt = v; for (const k of Object.keys(s.ch)) if (/^(sp(:|ft)|ft:spft:)/.test(k)) delete s.ch[k]; }), { 'data-f': 'a5-spopt' })) : null,
         sizes.length > 1 ? field('Tamanho', sel(st.size || sizes[sizes.length - 1], sizes.map((x) => ({ v: x, label: R.SIZES[x] || x })), (v) => set((s) => { s.size = v; }), { 'data-f': 'a5-size' })) : null,
         h('div', { class: 'a5-feats' }, (sp.traits || []).concat((App.Fontes.speciesOption(sp, st.speciesOpt) || {}).traits || []).map((t) => h('details', {}, h('summary', { class: 'f5-feature-title', 'data-feature-source': 'Espécie' }, t.name), textView(t.text)))));
-    } else put(right, h('p', { class: 'empty' }, 'Escolha uma espécie na lista.'));
-    put(pane, h('div', { class: 'a5-split' }, recordList('species', st.speciesId, null, (r) => set((s) => { s.speciesId = r.id; s.speciesOpt = ''; s.size = ''; for (const k of Object.keys(s.ch)) if (/^(sp(:|ft)|ft:spft:)/.test(k)) delete s.ch[k]; }), null, 'banners'), right));
+    }
+    put(pane, h('div', { class: 'a5-split' }, left, right));
   }
   function tabAntecedente(pane) {
     const st = A5.st, bg = byId('backgrounds', st.bgId);
+    const left = recordList('backgrounds', st.bgId, null, (r) => set((s) => { s.bgId = r.id; s.equip = Object.fromEntries(Object.entries(s.equip).filter(([k]) => !/^bg/.test(k))); for (const k of Object.keys(s.ch)) if (/^(bg|ft:bgft)/.test(k)) delete s.ch[k]; }, !!bg), null, bg ? 'banners' : 'grid');
+    if (!bg) { put(pane, h('p', { class: 'hint a5-lead' }, 'Escolha o antecedente do personagem.'), left); return; }
     const right = h('div', { class: 'a5-detail' });
     if (bg) {
       const freeFeat = backgroundRule(bg, 'bgFreeFeat');
@@ -1087,8 +1091,8 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
             })) }));
         })));
       if (bg.description) put(right, h('details', { open: D5.recordEdition(bg) === '2024' }, h('summary', { class: 'f5-feature-title', 'data-feature-source': 'Antecedente' }, 'Texto do antecedente'), textView(bg.description)));
-    } else put(right, h('p', { class: 'empty' }, 'Escolha um antecedente na lista.'));
-    put(pane, h('div', { class: 'a5-split' }, recordList('backgrounds', st.bgId, (r) => !r.variantOf || true, (r) => set((s) => { s.bgId = r.id; s.equip = Object.fromEntries(Object.entries(s.equip).filter(([k]) => !/^bg/.test(k))); for (const k of Object.keys(s.ch)) if (/^(bg|ft:bgft)/.test(k)) delete s.ch[k]; }), null, 'banners'), right));
+    }
+    put(pane, h('div', { class: 'a5-split' }, left, right));
   }
   // ---------- Atributos (Plano 54: modelo do Roll20) ----------
   const METHOD_TABS = [['standard', 'Conjunto padrão'], ['pointbuy', 'Compra de pontos'], ['roll', 'Rolar'], ['manual', 'Digitar']];

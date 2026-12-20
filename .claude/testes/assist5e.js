@@ -61,6 +61,7 @@ window.addEventListener('load', () => setTimeout(async () => {
     await click('[data-f="a5-sp-free-ability"]');
     for (const [tab, stepId] of [['species', 'especie'], ['backgrounds', 'antecedente']]) {
       await step(stepId);
+      ok($('.a5-v-grid') && !$('.a5-split'), 'grade inicial em 2014: ' + stepId);
       ok(!$('.a5-list > label'), 'sem checkbox externo em ' + stepId);
       await click('.a5-search-row .f5-source-filter > button', 'Fonte em ' + stepId);
       ok($(`[data-edition-filter="${tab}"]`)?.textContent.includes('Só da edição 5e (2014)'), 'edição 2014 dentro de Fonte em ' + stepId);
@@ -151,7 +152,7 @@ window.addEventListener('load', () => setTimeout(async () => {
     if (shot === 'shotclasse') { await W(300); return; }
     await step('especie');
     ok(!$('.a5-list > label'), 'sem checkbox externo em Espécie');
-    ok($('.a5-v-banners'), 'espécies em cartões com arte ao fundo');
+    ok($('.a5-v-grid') && !$('.a5-split') && !$('.a5-detail'), 'grade inicial de espécies');
     await click('.a5-search-row .f5-source-filter > button', 'Fonte em Espécie');
     ok($('[data-edition-filter="species"]')?.textContent.includes('Só da edição 5.5e (2024)'), 'edição 2024 dentro de Fonte em Espécie');
     checkLegacySources(legacySources, false);
@@ -177,10 +178,10 @@ window.addEventListener('load', () => setTimeout(async () => {
     }
     const spSearch = $('.a5-list input[data-f="a5-q-species"]');
     spSearch.value = 'Elf'; spSearch.dispatchEvent(new Event('input'));
-    const elfCard = $('.a5-v-banners .a5-item[data-id="elf-xphb"]');
+    const elfCard = $('.a5-v-grid .a5-item[data-id="elf-xphb"]');
     ok(elfCard && !$('.a5-item[data-id="human-xphb"]'), 'busca preservada nos cartões de espécies');
     await until(() => elfCard?.querySelector('img')?.naturalWidth && !elfCard?.querySelector('.image-loading'));
-    ok(elfCard?.querySelector('img')?.src === App.Dados5e.imgUrl('races/XPHB/Elf.webp') && getComputedStyle(elfCard.querySelector('.a5-rcard-art')).position === 'absolute' && !elfCard.querySelector('.image-loading'), 'arte original ao fundo da seleção de espécie, carregamento concluído');
+    ok(elfCard?.querySelector('img')?.src === App.Dados5e.imgUrl('races/XPHB/Elf.webp') && !elfCard.querySelector('.image-loading'), 'arte original na grade de espécie, carregamento concluído');
     spSearch.value = ''; spSearch.dispatchEvent(new Event('input'));
     await click('.a5-item[data-id="elf-xphb"]', 'Elf 2024');
     ok($('.a5-v-banners .a5-item.on[data-id="elf-xphb"]') && A5.st.speciesId === 'elf-xphb', 'cartão selecionado e espécie aplicada');
@@ -190,8 +191,8 @@ window.addEventListener('load', () => setTimeout(async () => {
     await change($('[data-f="a5-spopt"]'), 'High Elf Lineage', 'linhagem');
     await step('antecedente');
     ok(!$('.a5-list > label'), 'sem checkbox externo em Antecedente');
-    ok($('.a5-v-banners'), 'antecedentes em cartões com arte ao fundo');
-    const failedBg = $('.a5-v-banners .a5-item[data-id="acolyte-xphb"] .a5-rcard-art');
+    ok($('.a5-v-grid') && !$('.a5-split') && !$('.a5-detail'), 'grade inicial de antecedentes');
+    const failedBg = $('.a5-v-grid .a5-item[data-id="acolyte-xphb"] .a5-rcard-art');
     ok(failedBg?.querySelector('.image-loading svg')?.children.length === 3, 'carregando imagem do cartão de antecedente');
     await until(() => failedBg?.classList.contains('none'));
     ok(failedBg?.classList.contains('none') && !failedBg.querySelector('.image-loading') && getComputedStyle(failedBg.querySelector('.a5-art-ico')).display !== 'none', 'antecedente com falha mostra o ícone e encerra o carregamento');
@@ -207,10 +208,10 @@ window.addEventListener('load', () => setTimeout(async () => {
     ok(!$('.a5-item[data-id="sage-phb"]') && $('.a5-item[data-id="sage-xphb"]'), 'lista de antecedentes volta a 2024');
     const bgSearch = $('.a5-list input[data-f="a5-q-backgrounds"]');
     bgSearch.value = 'Sage'; bgSearch.dispatchEvent(new Event('input'));
-    const sageCard = $('.a5-v-banners .a5-item[data-id="sage-xphb"]');
+    const sageCard = $('.a5-v-grid .a5-item[data-id="sage-xphb"]');
     ok(sageCard && !$('.a5-item[data-id="soldier-xphb"]'), 'busca preservada nos cartões de antecedentes');
     await until(() => sageCard?.querySelector('img')?.naturalWidth && !sageCard?.querySelector('.image-loading'));
-    ok(sageCard?.querySelector('img')?.src === App.Dados5e.imgUrl('backgrounds/XPHB/Sage.webp') && getComputedStyle(sageCard.querySelector('.a5-rcard-art')).position === 'absolute' && !sageCard.querySelector('.image-loading'), 'arte original ao fundo do cartão, carregamento concluído');
+    ok(sageCard?.querySelector('img')?.src === App.Dados5e.imgUrl('backgrounds/XPHB/Sage.webp') && !sageCard.querySelector('.image-loading'), 'arte original na grade do antecedente, carregamento concluído');
     bgSearch.value = ''; bgSearch.dispatchEvent(new Event('input'));
     await click('.a5-item[data-id="sage-xphb"]', 'Sage 2024');
     ok(color('summary[data-feature-source="Antecedente"]') === 'rgb(184, 135, 99)' && color('.a5-profs [data-feature-source="Talento"]') === 'rgb(217, 87, 79)', 'antecedente marrom e talento vermelho');
