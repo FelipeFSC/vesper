@@ -66,21 +66,15 @@ import InventoryItems from '../src/ui/InventoryItems.svelte';
   function sec(icon, title, extra, ...body) {
     return h('section', { class: 'f5-sec' }, h('div', { class: 'f5-sec-head' }, ic(icon), h('h3', {}, title), h('span', { class: 'grow' }), extra), body);
   }
-  // Texto dos cadastros: parágrafos e as tabelas "| a | b |"
   function textView(t) {
-    const box = h('div', { class: 'f5-text' });
-    for (const p of String(t || '').split(/\n{2,}/)) {
-      if (!p.trim()) continue;
-      if (/^\|/.test(p.trim())) box.append(h('pre', { class: 'f5-tbl' }, p.trim()));
-      else box.append(h('p', {}, p.trim()));
-    }
-    return box;
+    return App.Descricao.render(t, { className: 'f5-text' });
   }
 
   // Painel único para todas as listagens de magias da ficha e do assistente.
   let spellBook = null;
   F5.closeSpellBook = (restoreFocus = false) => {
     if (!spellBook) return;
+    App.Descricao.closeTooltip();
     const { panel, button, outside, escape, reposition } = spellBook;
     spellBook = null;
     panel.remove();
@@ -806,7 +800,8 @@ import InventoryItems from '../src/ui/InventoryItems.svelte';
             field('Nome', tin(f.name, (v) => upd((dd) => { dd[list][i].name = v.trim() || dd[list][i].name; }), { 'data-f': list + '-name-' + i })),
             list === 'caract' ? field('Origem', sel(f.source || 'Outro', Object.fromEntries(SOURCES.map((s) => [s, s])), (v) => upd((dd) => { dd.caract[i].source = v; }), { 'data-f': 'ft-src-' + i })) : null,
             list === 'caract' ? field('Nível', nin(f.level || '', (v) => upd((dd) => { dd.caract[i].level = v || null; }), { 'data-f': 'ft-lv-' + i })) : null) : null,
-          !ro ? field('Texto', area(f.text, (v) => upd((dd) => { dd[list][i].text = v; }), { rows: 6, 'data-f': list + '-text-' + i })) : textView(f.text)) : null);
+          textView(f.text),
+          !ro ? h('details', { open: !f.text }, h('summary', {}, 'Editar o texto'), field('Texto', area(f.text, (v) => upd((dd) => { dd[list][i].text = v; }), { rows: 6, 'data-f': list + '-text-' + i }))) : null) : null);
     };
     for (const src of SOURCES) {
       const L = d.caract.map((f, i) => [f, i]).filter(([f]) => (f.source || 'Outro') === src);
@@ -1050,7 +1045,7 @@ import InventoryItems from '../src/ui/InventoryItems.svelte';
           h('div', { class: 'f5-card-kind' }, kindLabel(key, x))),
         use),
       nums.length ? h('div', { class: 'f5-sb-btns f5-nums' }, nums) : null,
-      h('p', { class: 'f5-card-text' }, richText(x.text, ro ? null : roll, x.name)));
+      App.Descricao.render(x.text, { className: 'f5-card-text', inline: (value) => richText(value, ro ? null : roll, x.name) }));
   }
   // Conjuração da criatura: atributo, CD, ataque; grupos com usos ou espaços; cada magia abre o texto do cadastro
   function npcSpellcasting(K, sc, i) {
@@ -1059,7 +1054,7 @@ import InventoryItems from '../src/ui/InventoryItems.svelte';
     const atk = sc.atk != null && sc.atk !== '' ? num(sc.atk) : sc.ability ? c.pb + c.mod[sc.ability] : null;
     const setG = (gi, fn) => upd((dd) => fn(dd.npc.spellcasting[i].groups[gi]));
     const box = h('div', { class: 'f5-sb-item f5-sb-cast', 'data-cast': i },
-      h('p', {}, h('b', {}, h('i', {}, sc.name + '.')), ' ', sc.text),
+      h('p', {}, h('b', {}, h('i', {}, sc.name + '.')), ' ', App.Descricao.inline(sc.text)),
       h('div', { class: 'f5-sb-btns' },
         sc.ability ? h('span', { class: 'muted small-text' }, R.AB_PT[sc.ability]) : null,
         dc != null ? rollChip('CD ' + dc, 'CD das magias') : null,
@@ -1086,7 +1081,7 @@ import InventoryItems from '../src/ui/InventoryItems.svelte';
         box.append(h('div', { class: 'f5-sb-sptext' }, r ? [h('b', {}, r.name + (r.level != null ? ' · ' + (r.level ? r.level + 'º nível' : 'truque') : '') + (r.school ? ' · ' + r.school : '')), textView(r.description || '')] : h('span', { class: 'muted' }, sp.ref ? 'Abrindo o cadastro…' : 'Sem ligação no cadastro de Magias.')));
       }
     });
-    if (sc.footer) box.append(h('p', { class: 'muted' }, sc.footer));
+    if (sc.footer) box.append(textView(sc.footer));
     return box;
   }
   // ---------- Editar o bloco ----------
@@ -1189,7 +1184,7 @@ import InventoryItems from '../src/ui/InventoryItems.svelte';
   function npcDesc(K, pane) {
     const { a, d, ro, upd } = K;
     const fl = a.dados5e && a.dados5e._fluff && a.dados5e._fluff.entries;
-    if (fl && App.Bestiary && App.Bestiary.plain) pane.append(sec('book-open', 'Do livro', null, textView(App.Bestiary.plain(fl))));
+    if (fl && App.Bestiary) pane.append(sec('book-open', 'Do livro', null, App.Bestiary.description(fl)));
     pane.append(sec('file-text', 'Anotações', null, field('Anotações', area(d.bio.notas, (v) => upd((dd) => { dd.bio.notas = v; }), { disabled: ro, rows: 8, 'data-f': 'bio-notas' }))));
     if (a.dados5e && a.dados5e.source) pane.append(h('p', { class: 'hint source-meta' }, 'Fonte', sourceChip(a.dados5e.source, { detail: true }), a.dados5e.page != null ? 'p. ' + a.dados5e.page : null, '(5etools).'));
   }

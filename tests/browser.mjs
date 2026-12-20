@@ -12,8 +12,8 @@ const server = await serve(root, '/vesper/');
 let browser;
 let legacyServer;
 
-async function checkPage(url, test, init, imageFixtures = false) {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 3 });
+async function checkPage(url, test, init, imageFixtures = false, hasTouch = false) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 3, hasTouch });
   try {
     const page = await context.newPage();
     const errors = [];
@@ -76,6 +76,63 @@ try {
           }
         }, (page) => page.addInitScript({ path: '.claude/testes/' + name + '.js' }), ['assist5e', 'assist5e_mesa', 'walk'].includes(name));
     }
+  } else if (params.includes('--descriptions')) {
+    await checkPage('ficha.html', async (page) => {
+      await page.setViewportSize({ width: 390, height: 667 });
+      await page.waitForFunction(() => window.App?.Ficha?.ready);
+      await page.evaluate(() => {
+        const { Ficha5e, Units } = window.App;
+        Units.setMine({ dist: 'metric', weight: 'imperial', speed: 'metric', liquid: 'metric' });
+        const button = Ficha5e.spellBookButton({ name: 'Descrição de teste', description: 'Duration: 1 hour.\n\nThe effect lasts. Duration: 1 hour.\n\n• Alcance: 20/60 feet\n• Peso: 10 pounds\n\nAntes da tabela.\nDistances:\n| d100 | Distance (feet) | ' + 'd100 | '.repeat(10) + '\n| 01-25 | 30 | ' + '01-25 | '.repeat(10) + '\nDepois da tabela.\n\nLiteral: <img src=x onerror=alert(1)>.' });
+        button.id = 'description-fixture';
+        Object.assign(button.style, { position: 'fixed', top: '20px', left: '20px', zIndex: 400 });
+        document.body.append(button);
+      });
+      await page.locator('#description-fixture').click();
+      const panel = page.locator('#f5-spell-book');
+      const description = panel.locator('.description-text');
+      assert.deepEqual(await description.locator('strong').allTextContents(), ['Duration:', 'Alcance:', 'Peso:', 'Literal:']);
+      assert.deepEqual(await description.locator('.description-measurement').allTextContents(), ['6/18 m (4/12)', '10 lb', '9 m (6)']);
+      assert.equal(await description.locator('th[scope="col"]').nth(1).textContent(), 'Distance (m)');
+      assert.equal(await description.locator('img').count(), 0);
+      assert.match(await description.textContent(), /Antes da tabela.*Depois da tabela/s);
+      const table = description.locator('.description-table');
+      assert.equal(await table.evaluate((el) => el.scrollWidth > el.clientWidth && el.getBoundingClientRect().right <= innerWidth), true);
+      const measure = description.locator('.description-measurement').first();
+      await measure.scrollIntoViewIfNeeded();
+      await measure.hover();
+      const tooltip = page.locator('#description-measurement-tooltip');
+      await tooltip.waitFor();
+      assert.match(await tooltip.textContent(), /Imperial: 20\/60 pés.*Métrico: 6\/18 m.*Quadrados do Grid: \(4\/12\)/s);
+      assert.equal(await tooltip.evaluate((el) => { const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; }), true);
+      await measure.focus();
+      await page.keyboard.press('Escape');
+      assert.equal(await tooltip.count(), 0);
+      assert.equal(await panel.isVisible(), true);
+      await measure.tap();
+      await tooltip.waitFor();
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Escape');
+      assert.equal(await panel.count(), 0);
+      await page.evaluate(() => { window.App.Units.setMine({ dist: 'imperial', weight: 'metric', speed: 'metric', liquid: 'metric' }); });
+      await page.locator('#description-fixture').click();
+      assert.deepEqual(await description.locator('.description-measurement').allTextContents(), ['20/60 pés (4/12)', '5 kg', '30 pés (6)']);
+      await page.evaluate(() => window.App.Units.setMine(null));
+    }, undefined, false, true);
+    await checkPage('cadastros.html', async (page) => {
+      await page.waitForFunction(() => window.App?.Cadastros?.loaded);
+      const select = (id, tab) => page.evaluate(([id, tab]) => window.App.Cadastros.select(id, tab), [id, tab]);
+      await select('alchemist-s-supplies-xphb', 'items');
+      const desc = page.locator('.cd-desc-view');
+      assert.deepEqual((await desc.locator('li strong').allTextContents()).slice(0, 3), ['Ability:', 'Utilize:', 'Craft:']);
+      await select('aerenal-trinket-erlw', 'items');
+      assert.equal(await desc.locator('caption').textContent(), 'Trinkets from Aerenal');
+      assert.equal(await desc.locator('tbody tr').count(), 8);
+      await select('reality-break-egw', 'spells');
+      assert.equal(await desc.locator('caption').textContent(), 'Reality Break Effects');
+      assert.ok(await desc.locator('tbody tr').count() >= 3);
+      assert.match(await desc.locator('tbody').textContent(), /6d12 psychic damage/);
+    });
   } else if (params.includes('--sources')) {
     await checkPage('index.html', async (page) => {
       await page.locator('[data-sub="mn-settings"]').click();

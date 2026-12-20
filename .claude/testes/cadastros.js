@@ -183,9 +183,15 @@ window.addEventListener('load', () => setTimeout(async () => {
     // descrição: ver e editar
     [...$$('.cd-desc-foot .btn')].find((b) => /Editar o texto/.test(b.textContent)).click(); await W(60);
     ok($('textarea.cd-desc'), 'editar o texto');
-    await change($('textarea.cd-desc'), 'Primeiro parágrafo.\n\nRoll. Role na tabela:\n| d4 | Effect |\n| 1 | Nada |\n| 2–4 | Algo |');
+    const customDescription = 'Primeiro parágrafo.\n\nDuration: 1 hour.\n• Ability: Intelligence\n• Alcance: 30 feet\n\nTexto antes da tabela.\nDistâncias:\n| d4 | Distance (feet) |\n| 1 | 30 |\n| 2–4 | 60 |\nTexto depois da tabela.\n\nRoll. Role na tabela:\n| d4 | Effect |\n| 1 | Nada |\n| 2–4 | Algo |';
+    await change($('textarea.cd-desc'), customDescription);
     $$('.cd-desc-foot .btn')[0].click(); await W(60);
     log.push('descrição editada: ' + $$('.cd-desc-view > *').map((e) => e.tagName).join(',') + ' · tabela com ' + $$('.cd-table tr').length + ' linhas');
+    const desc = $('.cd-desc-view');
+    ok(desc.querySelector('strong').textContent === 'Duration:' && desc.querySelector('ul li strong').textContent === 'Ability:', 'rótulos de parágrafos e listas em negrito');
+    ok(desc.querySelectorAll('table').length === 2 && desc.textContent.includes('Texto antes da tabela.') && desc.textContent.includes('Texto depois da tabela.'), 'tabelas e parágrafos na ordem');
+    ok(desc.querySelector('th[scope="col"]:nth-child(2)').textContent === 'Distance (m)' && desc.querySelector('td .description-measurement').textContent === '9 m (6)', 'unidade do cabeçalho e célula numérica');
+    ok(C.find('items', 'longsword-xphb').description === customDescription, 'descrição personalizada original preservada');
     [...$$('.cd-head .btn')].find((b) => /Voltar ao padrão/.test(b.textContent)).click(); await W(60);
     // novo item com a categoria Weapon escolhida já vem com dados de arma
     await clear(); await cat('Weapon');

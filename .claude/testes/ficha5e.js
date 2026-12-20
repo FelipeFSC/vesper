@@ -202,7 +202,13 @@ window.addEventListener('load', () => setTimeout(async () => {
     for (let i = 0; i < 100 && !$('#f5-spell-book')?.textContent.includes('Componentes'); i++) await W(50);
     const whole = (s) => String(s || '').replace(/\s+/g, ' ').trim();
     const saved = x.dnd5e.magia.list.find((s) => s.name === 'Fireball').text;
-    ok(saved.split(/\n{2,}/).filter(Boolean).every((part) => whole($('#f5-spell-book')?.textContent).includes(whole(part))), 'ficha mostra todo o texto salvo');
+    ok(saved.split(/\n{2,}/).filter(Boolean).every((part) => whole($('#f5-spell-book')?.textContent).includes(whole(App.Descricao.render(part).textContent))), 'ficha mostra todo o texto salvo com as medidas na unidade escolhida');
+    const spellMeasure = $('#f5-spell-book .description-measurement');
+    ok(spellMeasure && /m \(/.test(spellMeasure.textContent), 'medida de magia na unidade métrica e com quadrados');
+    spellMeasure?.focus();
+    ok($('#description-measurement-tooltip')?.textContent.includes('Quadrados do Grid'), 'tooltip de equivalência da magia');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    ok(!$('#description-measurement-tooltip') && $('#f5-spell-book'), 'Escape fecha a medida antes da magia');
     ok($('#f5-spell-book')?.textContent.includes('Componentes') && $('#f5-spell-book')?.textContent.includes('Salvaguarda'), 'ficha consulta os dados completos da magia');
     const panelRect = $('#f5-spell-book').getBoundingClientRect();
     ok(panelRect.right <= innerWidth && panelRect.bottom <= innerHeight, 'livro cabe na tela');

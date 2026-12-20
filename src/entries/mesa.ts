@@ -21,6 +21,7 @@ import '../../js/ui.js';
 import '../../js/ctxmenu.js';
 import '../../js/dice3d.js';
 import '../../js/units.js';
+import '../../js/descricao.js';
 import '../../js/bestiary.js';
 import '../../js/dados5e.js';
 import '../../js/regras5e.js';

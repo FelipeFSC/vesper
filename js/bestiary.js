@@ -241,27 +241,38 @@ import { binaryAsset, ImageUrls, setAsset } from '../src/services/image-assets.t
   B.plain = (list) => plain(list);
   const text = (t) => units(clean(t));
   // Entradas do 5etools → DOM (texto, listas, tabelas, blocos com nome)
-  function renderEntries(list, depth = 0) {
+  function renderEntries(list, depth = 0, options = { system: App.Units.mode() === 'br' ? 'metric' : 'imperial', original: App.Units.mode() === 'orig' }) {
     const out = [];
+    const D = App.Descricao;
+    const inner = (entries) => renderEntries(entries, depth + 1, options);
     for (const it of [].concat(list || [])) {
       if (it == null) continue;
-      if (typeof it === 'string') { out.push(h('p', {}, text(it))); continue; }
+      if (typeof it !== 'object') { out.push(D.paragraph(clean(it), options)); continue; }
       const t = it.type || 'entries';
-      if (t === 'list') { out.push(h('ul', {}, (it.items || []).map((x) => h('li', {}, typeof x === 'string' ? text(x) : [x.name ? h('b', {}, text(x.name) + '. ') : null, renderEntries(x.entries || x.entry || [], depth + 1)])))); continue; }
-      if (t === 'item') { out.push(h('p', {}, it.name ? h('b', {}, text(it.name) + '. ') : null, ...(it.entries || [it.entry]).map((x) => (typeof x === 'string' ? text(x) : '')))); continue; }
+      if (t === 'list') { out.push(h('ul', {}, (it.items || []).filter((x) => x != null).map((x) => h('li', {}, typeof x !== 'object' ? D.paragraphContent(clean(x), options) : [x.name ? h('strong', {}, D.inline(clean(x.name) + '. ', options)) : null, inner(x.entries || x.entry || [])])))); continue; }
+      if (t === 'item') {
+        const entries = [].concat(it.entries || it.entry || []);
+        if (it.name) {
+          const first = typeof entries[0] === 'string' ? entries.shift() : '';
+          out.push(h('p', {}, h('strong', {}, D.inline(clean(it.name) + '. ', options)), D.inline(clean(first), options)));
+        }
+        out.push(...inner(entries)); continue;
+      }
       if (t === 'table') {
-        out.push(h('table', { class: 'bst-table' }, it.caption ? h('caption', {}, text(it.caption)) : null,
-          it.colLabels ? h('tr', {}, it.colLabels.map((c) => h('th', {}, text(c)))) : null,
-          (it.rows || []).map((r) => h('tr', {}, [].concat(r).map((c) => h('td', {}, typeof c === 'string' || typeof c === 'number' ? text(c) : c && c.roll ? (c.roll.exact != null ? String(c.roll.exact) : `${c.roll.min}–${c.roll.max}`) : renderEntries(c && c.entries ? c.entries : [c], depth + 1)))))));
+        const cell = (c) => c == null ? '' : typeof c !== 'object' ? clean(c) : c.roll ? (c.roll.exact != null ? String(c.roll.exact) : `${c.roll.min}–${c.roll.max}`) : h('div', {}, inner(c.entries || c.entry || [c]));
+        out.push(D.table(it.caption ? clean(it.caption) : '', (it.colLabels || []).map(cell), (it.rows || []).map((r) => [].concat(r?.row || r).map(cell)), options));
         continue;
       }
       if (t === 'image') continue;
-      if (t === 'quote') { out.push(h('blockquote', { class: 'bst-quote' }, renderEntries(it.entries, depth + 1), it.by ? h('div', { class: 'faint' }, '— ' + text(it.by)) : null)); continue; }
-      const inner = renderEntries(it.entries || (it.entry ? [it.entry] : []), depth + 1);
-      out.push(it.name ? h('div', { class: 'bst-ent' }, h(depth ? 'h5' : 'h4', {}, text(it.name)), inner) : h('div', {}, inner));
+      if (t === 'wrapper') { out.push(...inner(it.wrapped)); continue; }
+      if (t === 'quote') { out.push(h('blockquote', { class: 'bst-quote' }, inner(it.entries), it.by ? h('div', { class: 'faint' }, '— ', D.inline(clean(it.by), options)) : null)); continue; }
+      if (t === 'tableGroup') { out.push(...inner(it.tables)); continue; }
+      const body = inner(it.entries || it.items || (it.entry ? [it.entry] : []));
+      out.push(it.name ? h('div', { class: 'bst-ent' }, h(depth ? 'h5' : 'h4', {}, D.inline(clean(it.name), options)), body) : h('div', {}, body));
     }
     return out;
   }
+  B.description = (entries) => h('div', { class: 'description-text f5-text' }, renderEntries(entries, 0, {}));
   // Mesmas entradas em texto puro (para as notas da ficha)
   function plain(list, depth = 0) {
     const L = [];

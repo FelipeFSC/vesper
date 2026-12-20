@@ -7,6 +7,7 @@ import '../../js/sheetart.js';
 import '../../js/token3d.js';
 import '../../js/combat.js';
 import '../../js/units.js';
+import '../../js/descricao.js';
 import '../../js/bestiary.js';
 import '../../js/dados5e.js';
 import '../../js/regras5e.js';

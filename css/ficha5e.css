@@ -149,9 +149,6 @@
 .f5-item-row .num { width: 58px; }
 .f5-item-w { min-width: 54px; text-align: right; }
 
-.f5-text { font-size: 13px; line-height: 1.55; color: var(--text); }
-.f5-text p { margin: 0 0 7px; white-space: pre-wrap; }
-.f5-tbl { font: 11.5px/1.45 var(--mono); white-space: pre-wrap; background: var(--panel); border-radius: 6px; padding: 6px 8px; margin: 0 0 7px; overflow-x: auto; }
 .f5 details summary { cursor: pointer; color: var(--muted); font-size: 12.5px; }
 .f5-sug div { display: flex; flex-direction: column; gap: 2px; padding: 4px 0; }
 .f5-sug .f5-link { font-size: 12.5px; color: var(--muted); }
@@ -430,7 +427,7 @@
 .f5-card-name { font: 600 16.5px/1.25 var(--serif); color: var(--text); display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .f5-card-kind { font-size: 10.5px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--k, var(--faint)); margin-top: 2px; }
 .f5-card .f5-nums { margin-top: 8px; gap: 6px; }
-.f5-card-text { margin: 8px 0 0; white-space: pre-wrap; line-height: 1.6; color: var(--muted); }
+.f5-card-text { margin: 8px 0 0; }
 .f5-num { gap: 5px; padding: 2px 9px; font-size: 13px; }
 .f5-num .ico { width: 13px; height: 13px; }
 .f5-num.n-atk { color: #f0a29d; border-color: rgba(217, 87, 79, .55); background: rgba(217, 87, 79, .12); }

@@ -118,7 +118,7 @@ export function renderBestiary(w, App, { CR, SIZES, SHORT, sizeText, typeOf, ali
     const pane = h('div', { class: 'bst-pane' });
     box.append(pane);
     if (F.tab === 'desc') {
-      if (fl.entries && fl.entries.length) pane.append(...renderEntries(fl.entries)); else pane.append(h('p', { class: 'empty' }, 'Este livro não traz descrição para esta criatura.'));
+      if (fl.entries && fl.entries.length) pane.append(h('div', { class: 'description-text' }, renderEntries(fl.entries))); else pane.append(h('p', { class: 'empty' }, 'Este livro não traz descrição para esta criatura.'));
     } else if (F.tab === 'img') {
       const imgs = fl.images || [];
       if (!imgs.length) pane.append(h('p', { class: 'empty' }, 'Sem arte no 5etools.'));
@@ -133,7 +133,7 @@ export function renderBestiary(w, App, { CR, SIZES, SHORT, sizeText, typeOf, ali
       pane.append(h('div', { class: 'bst-block' },
         lines(m).map(([k, v]) => h('div', { class: 'bst-line' }, h('b', {}, k + ' '), units(clean(v)))),
         h('div', { class: 'bst-abil' }, SHORT.map((s) => h('div', {}, h('b', {}, s.toUpperCase()), h('span', {}, String(m[s] != null ? m[s] : '—')), h('small', {}, m[s] != null ? sign(mod(m[s])) : ''))))));
-      for (const [title, arr] of sections(m)) pane.append(h('div', { class: 'bst-sec' }, h('h4', {}, title), arr.map((x) => h('div', { class: 'bst-act' }, x.name ? h('b', {}, text(x.name) + '. ') : null, renderEntries(x.entries || [], 1)))));
+      for (const [title, arr] of sections(m)) pane.append(h('div', { class: 'bst-sec' }, h('h4', {}, title), arr.map((x) => h('div', { class: 'bst-act description-text' }, x.name ? h('b', {}, text(x.name) + '. ') : null, renderEntries(x.entries || [], 1)))));
       if (m.legendaryGroup) pane.append(h('p', { class: 'hint' }, 'Ações de covil e efeitos regionais: ' + m.legendaryGroup.name + ' (no 5etools, em legendarygroups.json).'));
     }
   }

@@ -89,6 +89,18 @@ window.addEventListener('load', () => setTimeout(async () => {
       const i = T.i, st = T.steps[i]; await W(300);
       const spot = st.spot ? (!document.querySelector('#tut-spot').hidden ? 'spot ok' : 'SEM SPOT') : '-';
       if (actions[i]) await actions[i]();
+      if (st.title === 'Leia o texto das magias') {
+        const button = App.Ficha5e.spellBookButton({ name: 'Teste', description: 'Range: 30 feet.' });
+        document.querySelector('#tut-panel').append(button);
+        button.click();
+        const measure = q('#f5-spell-book .description-measurement');
+        if (!measure) throw new Error('medida da descrição não apareceu');
+        measure.focus();
+        if (!q('#description-measurement-tooltip')?.textContent.includes('Quadrados do Grid')) throw new Error('equivalência da medida não abriu');
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        if (q('#description-measurement-tooltip') || !q('#f5-spell-book')) throw new Error('Escape não fechou somente a equivalência');
+        App.Ficha5e.closeSpellBook(); button.remove();
+      }
       if (st.title === 'Veja as ilustrações do personagem') {
         await App.Assist5e.open({});
         App.Assist5e.set((s) => { s.tab = 'classe'; s.classId = 'fighter-xphb'; });

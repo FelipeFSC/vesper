@@ -663,11 +663,8 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
   const field = (label, el, attrs = {}) => h('label', Object.assign({ class: 'f5-f' }, attrs), h('span', {}, label), el);
   const sel = (v, opts, onset, attrs = {}) => h('select', Object.assign({ value: v == null ? '' : String(v), onchange: (e) => onset(e.target.value) }, attrs), (Array.isArray(opts) ? opts : Object.entries(opts).map(([k, l]) => ({ v: k, label: l }))).map((o) => h('option', { value: o.v }, o.label)));
   const sec = (title, ...body) => h('section', { class: 'f5-sec' }, h('div', { class: 'f5-sec-head' }, h('h3', {}, title)), body);
-  function textView(t, max) {
-    const s = String(t || '');
-    const box = h('div', { class: 'f5-text' });
-    for (const p of (max && s.length > max ? s.slice(0, max) + '…' : s).split(/\n{2,}/)) if (p.trim()) box.append(/^\|/.test(p.trim()) ? h('pre', { class: 'f5-tbl' }, p.trim()) : h('p', {}, p.trim()));
-    return box;
+  function textView(t) {
+    return App.Descricao.render(t, { className: 'f5-text' });
   }
   // Lista com busca (classe, espécie, antecedente): só a lista redesenha ao digitar
   function recordList(tab, current, filter, onPick, sub, view) {
@@ -1007,10 +1004,10 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
               carousel);
         const sub = byId('subclasses', st.subId);
         if (sub && D5.artOf('subclasses', sub)) put(right, hero('subclasses', sub, h('h4', { class: 'a5-hero-sub' }, sub.name), sourceChip(sub.source, { detail: true })));
-        if (sub) put(right, h('div', { class: 'a5-feats' }, (sub.features || []).filter((f) => num(f.level) <= CL).map((f) => h('details', {}, h('summary', { class: 'a5-feature-heading f5-feature-title', 'data-feature-source': 'Subclasse' }, featureLevelTitle(f)), textView(f.text, 1500)))));
+        if (sub) put(right, h('div', { class: 'a5-feats' }, (sub.features || []).filter((f) => num(f.level) <= CL).map((f) => h('details', {}, h('summary', { class: 'a5-feature-heading f5-feature-title', 'data-feature-source': 'Subclasse' }, featureLevelTitle(f)), textView(f.text)))));
       }
       put(right, h('h4', { class: 'a5-features-title f5-feature-title', 'data-feature-source': 'Classe' }, 'Características de ' + cls.name + ' até o nível ' + CL),
-        h('div', { class: 'a5-feats' }, (cls.features || []).filter((f) => num(f.level) <= CL).map((f) => h('details', { class: num(f.level) > CF && up ? 'new' : '' }, h('summary', { class: 'a5-feature-heading f5-feature-title', 'data-feature-source': 'Classe' }, featureLevelTitle(f) + (num(f.level) > CF && up ? ' · novo' : '')), textView(f.text, 1500)))));
+        h('div', { class: 'a5-feats' }, (cls.features || []).filter((f) => num(f.level) <= CL).map((f) => h('details', { class: num(f.level) > CF && up ? 'new' : '' }, h('summary', { class: 'a5-feature-heading f5-feature-title', 'data-feature-source': 'Classe' }, featureLevelTitle(f) + (num(f.level) > CF && up ? ' · novo' : '')), textView(f.text)))));
     } else put(right, h('p', { class: 'empty' }, 'Escolha uma classe na lista.'));
     put(pane, h('div', { class: 'a5-split' }, left, right));
   }
@@ -1024,7 +1021,7 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
             h('span', {}, h('small', {}, 'Deslocamento'), Object.entries(sp.speed || {}).filter(([, v]) => num(v)).map(([k, v]) => (R.SPEEDS[k] || k) + ' ' + (App.Units ? App.Units.dist(num(v)) : v + ' m')).join(', ')))),
         (sp.options || []).length ? field(st.edicao === '2014' ? 'Sub-raça' : 'Linhagem', sel(st.speciesOpt, [{ v: '', label: 'Nenhuma' }].concat(App.Fontes.speciesOptions(sp).map((o) => { const label = App.Fontes.speciesOptionLabel(sp, o); return { v: label, label }; })), (v) => set((s) => { s.speciesOpt = v; for (const k of Object.keys(s.ch)) if (/^sp(:|ft)/.test(k)) delete s.ch[k]; }), { 'data-f': 'a5-spopt' })) : null,
         sizes.length > 1 ? field('Tamanho', sel(st.size || sizes[sizes.length - 1], sizes.map((x) => ({ v: x, label: R.SIZES[x] || x })), (v) => set((s) => { s.size = v; }), { 'data-f': 'a5-size' })) : null,
-        h('div', { class: 'a5-feats' }, (sp.traits || []).concat((App.Fontes.speciesOption(sp, st.speciesOpt) || {}).traits || []).map((t) => h('details', {}, h('summary', { class: 'f5-feature-title', 'data-feature-source': 'Espécie' }, t.name), textView(t.text, 1500)))));
+        h('div', { class: 'a5-feats' }, (sp.traits || []).concat((App.Fontes.speciesOption(sp, st.speciesOpt) || {}).traits || []).map((t) => h('details', {}, h('summary', { class: 'f5-feature-title', 'data-feature-source': 'Espécie' }, t.name), textView(t.text)))));
     } else put(right, h('p', { class: 'empty' }, 'Escolha uma espécie na lista.'));
     put(pane, h('div', { class: 'a5-split' }, recordList('species', st.speciesId, null, (r) => set((s) => { s.speciesId = r.id; s.speciesOpt = ''; s.size = ''; for (const k of Object.keys(s.ch)) if (/^sp(:|ft)/.test(k)) delete s.ch[k]; }), null, 'banners'), right));
   }
@@ -1041,7 +1038,7 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
             return [sep, chosen ? h('span', { class: 'f5-feature-title', 'data-feature-source': 'Talento' }, chosen.name) : 'pendente'];
           })) : null,
           (bg.benefits && bg.benefits.ability || []).length ? h('div', {}, 'Atributos: ' + (st.bgFreeAbility ? R.AB : ((bg.benefits.ability[0].weighted || {}).from || [])).map((k) => R.AB_PT[k]).join(', ') + ' (escolha na aba Atributos)') : null),
-        bg.feature ? h('details', { open: true }, h('summary', { class: 'f5-feature-title', 'data-feature-source': 'Antecedente' }, bg.feature.name), textView(bg.feature.text, 1500)) : null);
+        bg.feature ? h('details', { open: true }, h('summary', { class: 'f5-feature-title', 'data-feature-source': 'Antecedente' }, bg.feature.name), textView(bg.feature.text)) : null);
       if (bg.edition === '2024') put(right, h('div', { class: 'a5-bg-free' },
         (bg.benefits?.ability || []).length ? h('label', { class: 'check-row' }, h('input', { type: 'checkbox', checked: st.bgFreeAbility, 'data-f': 'a5-bg-free-ability', onchange: (e) => set((s) => { s.bgFreeAbility = e.target.checked; delete s.ch['bg:ab']; }) }), 'Atributos livres para os bônus do antecedente') : null,
         (bg.feats || []).some((f) => f.feat) ? h('label', { class: 'check-row' }, h('input', { type: 'checkbox', checked: st.bgFreeFeat, 'data-f': 'a5-bg-free-feat', onchange: (e) => set((s) => { s.bgFreeFeat = e.target.checked; for (const k of Object.keys(s.ch)) if (/^(bgft:|ft:bgft:)/.test(k)) delete s.ch[k]; }) }), 'Talento de Origem livre') : null,
@@ -1054,7 +1051,7 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
               for (const k of Object.keys(s.ch)) if (k.startsWith('ft:bgft:' + i)) delete s.ch[k];
             })) }));
         }) : null));
-      if (bg.description) put(right, h('details', { open: bg.edition === '2024' }, h('summary', { class: 'f5-feature-title', 'data-feature-source': 'Antecedente' }, 'Texto do antecedente'), textView(bg.description, 3000)));
+      if (bg.description) put(right, h('details', { open: bg.edition === '2024' }, h('summary', { class: 'f5-feature-title', 'data-feature-source': 'Antecedente' }, 'Texto do antecedente'), textView(bg.description)));
     } else put(right, h('p', { class: 'empty' }, 'Escolha um antecedente na lista.'));
     put(pane, h('div', { class: 'a5-split' }, recordList('backgrounds', st.bgId, (r) => !r.variantOf || true, (r) => set((s) => { s.bgId = r.id; s.bgFreeAbility = s.bgFreeFeat = false; s.equip = Object.fromEntries(Object.entries(s.equip).filter(([k]) => !/^bg/.test(k))); for (const k of Object.keys(s.ch)) if (/^(bg|ft:bgft)/.test(k)) delete s.ch[k]; }), null, 'banners'), right));
   }
@@ -1212,7 +1209,7 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
           put(body, h('div', { class: 'row' }, f ? h('b', { class: 'f5-feature-title', 'data-feature-source': 'Talento' }, f.name) : h('span', { class: 'muted' }, 'Nenhum talento escolhido.'),
             btnI('library', f ? 'Trocar' : 'Escolher talento', { 'data-pickfeat': c.key, onclick: () => App.Ficha5e.pick('feats', { edition: st.edicao, extra: { label: st.edicao === '2024' ? 'Só talentos gerais' : 'Esconder dons épicos', test: (r) => st.edicao === '2024' ? r.category === 'General' || r.category === 'Ability Score Improvement' : r.category !== 'Epic Boon' } },
               (r) => set((s) => { s.ch[c.key] = { mode: 'feat', feat: r.id }; for (const k of Object.keys(s.ch)) if (k.startsWith('ft:' + c.key)) delete s.ch[k]; })) })));
-          if (f) put(body, h('details', {}, h('summary', { class: 'f5-feature-title', 'data-feature-source': 'Talento' }, 'Texto do talento'), textView(f.description, 2000)));
+          if (f) put(body, h('details', {}, h('summary', { class: 'f5-feature-title', 'data-feature-source': 'Talento' }, 'Texto do talento'), textView(f.description)));
           return h('div', { class: 'a5-ch' + (ok ? ' ok' : ''), 'data-choice': c.key }, head, body);
         }
         if (val.mode !== 'asi') return h('div', { class: 'a5-ch' + (ok ? ' ok' : ''), 'data-choice': c.key }, head, body);

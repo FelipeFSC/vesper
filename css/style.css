@@ -798,6 +798,24 @@ kbd { font: 500 10.5px/1 var(--mono); padding: 3px 5px; border: 1px solid var(--
 .source-chip.source-chip-detail { font-size: 12px; }
 .source-chip:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .source-tooltip { position: fixed; z-index: 1000; max-width: min(320px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow: auto; padding: 7px 11px; border: 1px solid var(--line2); border-radius: 6px; background: var(--panel); color: var(--text); font: 400 12px/1.45 var(--sans); overflow-wrap: anywhere; text-align: left; text-shadow: none; box-shadow: var(--shadow); }
+.description-text { min-width: 0; max-width: 100%; color: var(--text); font: 400 13px/1.85 var(--sans); overflow-wrap: anywhere; }
+.description-text p { margin: 0 0 18px; white-space: pre-line; }
+.description-text strong { font-weight: 600; }
+.description-text ul { margin: 0 0 18px; padding-left: 20px; }
+.description-text li { white-space: pre-line; }
+.description-text > :last-child { margin-bottom: 0; }
+.description-table { max-width: 100%; min-width: 0; margin: 0 0 18px; border: 1px solid var(--line); border-radius: 7px; overflow-x: auto; }
+.description-table table { width: 100%; border-collapse: collapse; font: 400 13px/1.6 var(--sans); text-align: left; }
+.description-table caption { padding: 7px 10px; font: 600 16px/1.4 var(--serif); color: var(--gold); text-align: left; background: var(--panel); }
+.description-table th, .description-table td { min-width: 30px; border-bottom: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; white-space: pre-line; }
+.description-table th { background: var(--panel2); color: var(--gold); font-weight: 600; }
+.description-table tbody tr:nth-child(even) { background: var(--panel); }
+.description-table tbody tr:last-child td { border-bottom: 0; }
+.description-table .description-data { white-space: nowrap; overflow-wrap: normal; }
+.description-measurement { display: inline; background: none; border: 0; padding: 0; color: var(--gold); font: inherit; white-space: nowrap; text-decoration: underline; text-underline-offset: 2px; cursor: help; }
+.description-measurement:focus-visible { outline: 1px solid var(--gold); outline-offset: 2px; border-radius: 2px; }
+.description-measurement-tooltip { pointer-events: none; z-index: 1001; }
+.description-measurement-tooltip span { display: block; }
 .source-meta { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 5px; }
 .f5-kv span.source-chip, .a5-hero span.source-chip { display: inline-flex; flex-direction: row; }
 .f5-source-filter { position: relative; flex: 0 0 auto; }
@@ -1212,6 +1230,7 @@ input.grp-name:hover, input.grp-name:focus { border-color: var(--line2) !importa
 .bst-tabs { margin: 4px 0 10px; }
 .bst-pane { font-size: 12.5px; line-height: 1.5; }
 .bst-pane p { margin: 0 0 6px; }
+.bst-pane .description-text p { margin: 0 0 18px; }
 .bst-pane h4 { color: #d98b7f; margin: 12px 0 4px; }
 .bst-pane h5 { margin: 8px 0 2px; font-size: 12px; color: var(--muted); }
 .bst-pane ul { margin: 2px 0 8px; padding-left: 18px; }

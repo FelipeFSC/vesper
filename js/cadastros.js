@@ -1043,24 +1043,8 @@ import { itemVisibility } from '../src/domain/publications.mjs';
   };
   const chip = (icon, label, val, cls) => h('span', { class: 'cd-chip ' + (cls || '') }, ic(icon), h('small', {}, label), h('b', {}, val));
 
-  // Descrição: parágrafos, listas (•) e tabelas (linhas "| a | b |"); "Nome. texto" fica em negrito
   function descView(text) {
-    const box = h('div', { class: 'cd-desc-view' });
-    for (const para of String(text || '').split(/\n{2,}/)) {
-      const lines = para.split('\n');
-      if (lines.some((l) => l.startsWith('|'))) {
-        const cap = lines[0].startsWith('|') ? null : lines.shift();
-        const rows = lines.filter((l) => l.startsWith('|')).map((l) => l.replace(/^\|\s?|\s?\|$/g, '').split(' | '));
-        box.append(h('div', { class: 'cd-table' }, cap ? h('b', {}, cap.replace(/:$/, '')) : null,
-          h('table', {}, h('thead', {}, h('tr', {}, (rows[0] || []).map((c) => h('th', {}, c)))), h('tbody', {}, rows.slice(1).map((r) => h('tr', {}, r.map((c) => h('td', {}, c))))))));
-      } else if (lines.every((l) => l.startsWith('• '))) {
-        box.append(h('ul', {}, lines.map((l) => h('li', {}, l.slice(2)))));
-      } else {
-        const m = /^([^.!?\n]{2,48}[.!?]) (.+)$/s.exec(para);
-        box.append(m && /^[A-Z0-9]/.test(m[1]) && m[1].split(' ').length <= 6 ? h('p', {}, h('b', {}, m[1]), ' ' + m[2]) : h('p', {}, para));
-      }
-    }
-    return box;
+    return App.Descricao.render(text, { className: 'cd-desc-view' });
   }
   function descSec(rec, set, ph, ro) {
     if (C.descEdit && !ro) {
