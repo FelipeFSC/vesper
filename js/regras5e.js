@@ -359,6 +359,7 @@
   R.itemRow = function (it) {
     return {
       id: uid('it_'), ref: it.id, name: it.name, source: it.source, qty: 1, weight: num(it.weight), category: it.category || '',
+      ...(it.baseRef ? { baseRef: it.baseRef } : {}),
       equipped: false, attuned: false, attune: !!it.attune, magic: !!it.magic, rarity: it.rarity || '',
       armor: it.armor ? pick(it.armor, ['type', 'ac', 'dexMax', 'strength', 'stealth', 'bonusAc']) : null,
       text: it.description || '', cost: it.cost == null ? null : it.cost,

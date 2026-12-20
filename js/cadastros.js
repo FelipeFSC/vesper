@@ -3,6 +3,7 @@ import { mount, unmount } from 'svelte';
 import { writable } from 'svelte/store';
 import CatalogList from '../src/ui/CatalogList.svelte';
 import { itemVisibility } from '../src/domain/publications.mjs';
+import { resolveItemVariant } from '../src/domain/item-variants.mjs';
 /*
  * Página de cadastros (cadastros.html, Planos 42 e 43). Nome provisório no menu: "test".
  * Cada aba do topo é um cadastro: Ataques, Itens (as armas são itens da categoria Weapon), Magias, Talentos, Antecedentes, Espécies, Opções de classe, Classes e Subclasses.
@@ -1161,15 +1162,7 @@ import { itemVisibility } from '../src/domain/publications.mjs';
 
   // ---------- Item ----------
   function famResolve(fam, baseId) {
-    const entry = (fam.bases || []).find((b) => b.id === baseId);
-    const base = entry && find('items', entry.id);
-    if (!base) return null;
-    const res = clone(plain(base));
-    Object.assign(res, { name: entry.name, rarity: fam.rarity, magic: true, attune: fam.attune, cost: entry.cost, weight: entry.weight ?? base.weight });
-    const wb = fam.weaponBonus || {};
-    if (res.weapon) { res.weapon.bonusAttack = num(res.weapon.bonusAttack) + num(wb.attack); res.weapon.bonusDamage = num(res.weapon.bonusDamage) + num(wb.damage); if (wb.critThreshold) res.weapon.critThreshold = wb.critThreshold; }
-    if (res.armor && fam.bonus && fam.bonus.ac) res.armor.bonusAc = num(res.armor.bonusAc) + num(fam.bonus.ac);
-    return res;
+    return resolveItemVariant(fam, find('items', baseId));
   }
   function itemPreview(r) {
     if (r.kind === 'group' || r.kind === 'family') r = availableRecord('items', r.id) || r;

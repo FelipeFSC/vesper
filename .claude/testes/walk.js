@@ -127,6 +127,16 @@ window.addEventListener('load', () => setTimeout(async () => {
         if (!App.Assist5e.st.spFreeAbility || App.Assist5e.st.bgFreeAbility || App.Assist5e.st.bgFreeFeat) throw new Error('Regra da Casa de 5e ou limpeza de edição falhou');
         App.Assist5e.close();
       }
+      if (st.title === 'Bugigangas e equipamento mágico inicial') {
+        await App.Assist5e.open({});
+        if (!q('[data-f="a5-initial-trinkets"]').checked || !q('[data-f="a5-initial-magic"]').checked) throw new Error('Equipamentos iniciais desmarcados');
+        App.Assist5e.set((s) => { s.level = 2; s.tab = 'equip'; });
+        for (let k = 0; k < 100 && !q('[data-act="a5-trinket-roll"]'); k++) await W(50);
+        click('[data-act="a5-trinket-roll"]'); click('[data-act="a5-magic-roll"]');
+        const items = App.Assist5e.preview().d.itens;
+        if (!items.some((item) => item.category === 'Bugiganga') || !items.some((item) => item.magic && item.rarity === 'Common')) throw new Error('Equipamento inicial não entrou no inventário');
+        App.Assist5e.close();
+      }
       if (st.title === 'Escolha as fontes de conteúdo') {
         click('#table-sources'); await W(500);
         if (!q('.source-settings-back')) throw new Error('Fontes de Conteúdo não abriu');

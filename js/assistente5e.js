@@ -1,6 +1,8 @@
 'use strict';
 import { flushSync, mount, unmount } from 'svelte';
 import AssistantSteps from '../src/ui/AssistantSteps.svelte';
+import { MAGIC_RARITIES, startingMagicSlots, trinketTables, magicItemTree, magicTreeLeaves, filterMagicTree } from '../src/domain/starting-equipment.mjs';
+import { resolveItemVariant } from '../src/domain/item-variants.mjs';
 /*
  * Assistente de D&D 5e (Plano 51, parte B), no modelo do Charactermancer do Roll20: cria a ficha 5e pelos cadastros e sobe de nível.
  *   App.Assist5e.open({ actor, onDone(res) })   res = { d: dnd5e pronto, name }
@@ -419,6 +421,67 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
   // Alguns itens vêm sem edição no cadastro: o livro decide (XPHB = 2024)
   const itemEd = (it) => D5.recordEdition(it) || '2014';
   const genericItems = (type) => D5.visible('items').filter((it) => it.kind !== 'family' && it.kind !== 'group' && !it.magic && itemEd(it) === A5.st.edicao && (GENERIC[type] || (() => false))(it));
+  let startingCatalog = null;
+  function startingEquipmentCatalog() {
+    if (!D5.lists.items) return null;
+    if (!startingCatalog) {
+      const records = D5.visible('items');
+      const tree = magicItemTree(records, D5.lists.items);
+      const magic = magicTreeLeaves(tree);
+      startingCatalog = { tables: trinketTables(records), tree, magic, byId: new Map(magic.map((item) => [item.id, item])) };
+    }
+    return startingCatalog;
+  }
+  function magicSlots(st) {
+    return st.mode === 'new' && st.initialMagic ? startingMagicSlots(st.edicao, st.level, st.magicScenario) : [];
+  }
+  const magicAllowed = (item, st) => !!item && (st.magicOtherEditions || D5.matchesEdition(item, st.edicao));
+  function availableTrinketTables(st) {
+    const primary = st.edicao === '2014' ? 'trinket-phb' : 'trinket-xphb';
+    return (startingEquipmentCatalog()?.tables || []).filter((table) => !['trinket-phb', 'trinket-xphb'].includes(table.id) || table.id === primary)
+      .sort((a, b) => Number(b.id === primary) - Number(a.id === primary) || a.name.localeCompare(b.name));
+  }
+  function currentTrinket(st) {
+    if (!st.initialTrinkets || !st.trinketChoice) return null;
+    const table = availableTrinketTables(st).find((entry) => entry.id === st.trinketChoice.tableId);
+    const row = table?.rows.find((entry) => entry.from === st.trinketChoice.from);
+    return row ? { table, row, roll: st.trinketChoice.roll, rollSides: st.trinketChoice.rollSides || table.sides } : null;
+  }
+  function reconcileStartingEquipment(st) {
+    if (st.mode !== 'new') return;
+    const slots = magicSlots(st);
+    const catalog = startingEquipmentCatalog();
+    for (const [key, id] of Object.entries(st.magicSelections)) {
+      const slot = slots.find((entry) => entry.key === key);
+      const item = catalog?.byId.get(id);
+      if (!slot || (catalog && (!magicAllowed(item, st) || item.rarity !== slot.rarity))) delete st.magicSelections[key];
+    }
+    if (!st.initialTrinkets || (catalog && st.trinketChoice && !currentTrinket(st))) st.trinketChoice = null;
+    if (!st.initialTrinkets || (catalog && st.trinketTable !== 'all' && !availableTrinketTables(st).some((table) => table.id === st.trinketTable))) st.trinketTable = null;
+  }
+  function resetStartingEquipment(st) {
+    st.trinketTable = null;
+    st.trinketChoice = null;
+    st.magicSelections = {};
+    st.magicScenario = 'standard';
+    st.magicOtherEditions = false;
+  }
+  function addStartingEquipment(d) {
+    const st = A5.st, F5 = App.Ficha5e;
+    const trinket = currentTrinket(st);
+    if (trinket) F5.addItem(d, { id: trinket.table.id, name: trinket.row.text, source: trinket.table.source, description: trinket.row.text, category: 'Bugiganga' });
+    const catalog = startingEquipmentCatalog();
+    if (!catalog) return;
+    for (const slot of magicSlots(st)) {
+      const choice = catalog.byId.get(st.magicSelections[slot.key]);
+      if (!magicAllowed(choice, st) || choice.rarity !== slot.rarity) continue;
+      const item = concreteMagicItem(choice);
+      if (item) F5.addItem(d, item);
+    }
+  }
+  function concreteMagicItem(choice) {
+    return choice.familyRef ? resolveItemVariant(byId('items', choice.familyRef), byId('items', choice.baseRef)) : choice;
+  }
   function equipInto(d) {
     const st = A5.st, F5 = App.Ficha5e;
     for (const g of equipGroups()) {
@@ -437,6 +500,7 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
         } else if (it.name && !it.type) d.itens.push({ id: U.uid('it_'), name: it.name, qty: num(it.qty, 1), weight: 0, category: '', equipped: false, attuned: false, attune: false, armor: null, text: '' });
       });
     }
+    addStartingEquipment(d);
   }
 
   // ---------- Estado inicial ----------
@@ -455,6 +519,8 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
       classId: up ? c0.ref : null, subId: up && c0.sub ? c0.sub.ref : null,
       speciesId: d && d.especie ? d.especie.ref : null, speciesOpt: d && d.especie ? d.especie.option || '' : '', size: '',
       bgId: d && d.antecedente ? d.antecedente.ref : null, bgFreeAbility: false, bgFreeFeat: false, spFreeAbility: false,
+      initialTrinkets: true, initialMagic: true, magicScenario: 'standard', magicOtherEditions: false,
+      trinketTable: null, trinketChoice: null, magicSelections: {},
       ch: {}, spells: { cantrips: [], list: [] }, equip: {}, base0: d, tab: up ? 'classe' : 'regras', ci: 0,
     };
   }
@@ -529,6 +595,11 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
       const lab = st.equip[g.key] || (g.opts[0] && g.opts[0].label), o = g.opts.find((x) => x.label === lab) || g.opts[0];
       (o ? o.items : []).forEach((it, j) => { if (it.type && !st.equip[g.key + ':' + j]) add('equip', 'Escolha: ' + typeLabel(it.type) + ' (' + g.who + ').'); });
     }
+    if (st.mode === 'new') {
+      if (st.initialTrinkets && !currentTrinket(st)) add('equip', 'Escolha ou role uma bugiganga.');
+      const missing = magicSlots(st).filter((slot) => !st.magicSelections[slot.key]).length;
+      if (missing) add('equip', 'Itens mágicos iniciais: faltam ' + missing + (missing === 1 ? ' escolha.' : ' escolhas.'));
+    }
     return w;
   }
   const typeLabel = (t) => ({ weaponMartial: 'arma marcial', weaponSimple: 'arma simples', weaponMartialMelee: 'arma marcial corpo a corpo', weaponSimpleMelee: 'arma simples corpo a corpo', focusSpellcastingArcane: 'foco arcano', focusSpellcastingHoly: 'símbolo sagrado', focusSpellcastingDruidic: 'foco druídico', instrumentMusical: 'instrumento musical', toolArtisan: 'ferramenta de artesão', setGaming: 'jogo' }[t] || t);
@@ -579,10 +650,17 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
     render();
   };
   A5.close = () => { if (A5.cur) A5.cur.close(); };
-  function set(fn, keepScroll = true) { fn(A5.st); previewCache = null; render(keepScroll); }
+  function set(fn, keepScroll = true) {
+    const edition = A5.st.edicao;
+    fn(A5.st);
+    if (A5.st.edicao !== edition) resetStartingEquipment(A5.st);
+    previewCache = null;
+    render(keepScroll);
+  }
   A5.set = set;
 
   App.Fontes.subscribe(() => {
+    startingCatalog = null;
     if (!A5.cur) return;
     const st = A5.st;
     const allowedId = (tab, id) => !id || App.Fontes.allowed(byId(tab, id));
@@ -613,6 +691,7 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
     closeArtPreview();
     App.Ficha5e.closeSpellBook();
     const st = A5.st, box = A5.cur.box;
+    reconcileStartingEquipment(st);
     const old = box.querySelector('.a5-pane'), scroll = keepScroll && old ? old.scrollTop : 0;
     const act = document.activeElement, fkey = act && act.dataset && act.dataset.f;
     previewCache = null;
@@ -942,6 +1021,16 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
         field(up ? 'Subir até o nível' : 'Nível', sel(st.level, lvOpts, (v) => set((s) => { s.level = num(v, 1); }), { 'data-f': 'a5-level' })),
         field('Pontos de vida', sel(st.hpMethod, { avg: 'Média (arredondada para cima)', roll: 'Rolar o dado de vida' }, (v) => set((s) => { s.hpMethod = v; }), { 'data-f': 'a5-hp' })))));
     if (!up) {
+      const equipmentOption = (key, label, id) => h('label', { class: 'check-row' }, h('input', {
+        type: 'checkbox', checked: st[key], 'data-f': id, onchange: (event) => set((s) => { s[key] = event.target.checked; }),
+      }), label);
+      put(pane, sec('Equipamento inicial', h('div', { class: 'a5-house-rule-grid a5-initial-equipment-rules' },
+        equipmentOption('initialTrinkets', 'Bugigangas', 'a5-initial-trinkets'),
+        equipmentOption('initialMagic', 'Equipamento mágico inicial', 'a5-initial-magic')),
+        st.initialMagic && st.edicao === '2014' ? h('fieldset', { class: 'a5-house-rule-group' }, h('legend', {}, 'Nível de magia no cenário'),
+          h('div', { class: 'a5-house-rule-grid a5-initial-equipment-rules' }, Object.entries({ low: 'Pouca magia', standard: 'Magia padrão', high: 'Muita magia' }).map(([value, label]) =>
+            h('label', { class: 'check-row' }, h('input', { type: 'checkbox', checked: st.magicScenario === value, 'data-magic-scenario': value,
+              onchange: () => set((s) => { s.magicScenario = value; }) }), label)))) : null));
       const option = (key, label, id, clear) => h('label', { class: 'check-row' },
         h('input', { type: 'checkbox', checked: st[key], 'data-f': id, onchange: (e) => set((s) => {
           s[key] = e.target.checked;
@@ -1347,10 +1436,69 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
     if (ci.cantrips) put(pane, pickBox(true, 'cantrips', ci.cantrips, ci.cantripsBefore));
     if (ci.prepared && ci.max) put(pane, pickBox(false, 'list', ci.prepared, ci.preparedBefore));
   }
+  function trinketEquipment() {
+    const st = A5.st, tables = availableTrinketTables(st);
+    const table = tables.find((entry) => entry.id === st.trinketTable) || tables[0];
+    if (!table) return sec('Bugigangas', h('p', { class: 'empty' }, 'Nenhuma tabela disponível nas fontes habilitadas.'));
+    const all = st.trinketTable === 'all';
+    const selectedTable = all ? 'all' : table.id;
+    const tableEntries = () => availableTrinketTables(st).filter((entry) => all || entry.id === table.id).flatMap((entry) => entry.rows.map((row) => ({ table: entry, row })));
+    const sides = all ? tableEntries().length : table.sides;
+    const chosen = currentTrinket(st);
+    const choose = (entry, roll = null) => set((s) => {
+      s.trinketTable = selectedTable;
+      s.trinketChoice = { tableId: entry.table.id, from: entry.row.from, roll, rollSides: sides };
+    });
+    return sec('Bugigangas', field('Tabela', sel(selectedTable, [{ v: 'all', label: 'Todos' }].concat(tables.map((entry) => ({ v: entry.id,
+      label: entry.name + ' [' + App.Fontes.label(entry.source) + '] · d' + entry.sides }))), (value) => set((s) => {
+      s.trinketTable = value; s.trinketChoice = null;
+    }), { 'data-f': 'a5-trinket-table' })),
+    h('div', { class: 'a5-initial-slot', 'data-initial-trinket': '' },
+      h('div', { class: 'grow a5-initial-result' }, chosen ? h('b', {}, chosen.row.text) : h('span', { class: 'muted' }, 'Escolha ou role uma bugiganga.'),
+        chosen?.roll != null ? h('div', { class: 'a5-trinket-roll-result' }, h('span', {}, 'd' + chosen.rollSides), h('b', {}, chosen.roll)) : null,
+        chosen ? h('small', { class: 'source-meta' }, chosen.table.name + ' · Resultado ' + chosen.row.range, sourceChip(chosen.table.source, { nested: true })) : null),
+      h('div', { class: 'row wrap' }, btnI('dices', 'Rolar d' + sides, { 'data-act': 'a5-trinket-roll', onclick: () => {
+        const roll = 1 + Math.floor(Math.random() * sides);
+        const entry = all ? tableEntries()[roll - 1] : { table, row: table.rows.find((row) => row.from <= roll && roll <= row.to) };
+        if (entry?.row) choose(entry, roll);
+      } }), btnI('library', 'Escolher', { 'data-act': 'a5-trinket-pick', onclick: () => App.Ficha5e.pick('items', {
+        title: 'Escolher bugiganga', records: () => tableEntries().map((entry) => ({ id: entry.table.id + ':' + entry.row.from, name: entry.row.text, source: entry.table.source, category: entry.table.name, className: entry.table.name, entry })),
+      }, (record) => { if (A5.cur && A5.st === st && st.initialTrinkets) choose(record.entry); }) }),
+      chosen ? btnI('x', 'Remover', { 'data-act': 'a5-trinket-remove', onclick: () => set((s) => { s.trinketChoice = null; }) }) : null)));
+  }
+  function magicEquipment() {
+    const st = A5.st, slots = magicSlots(st), catalog = startingEquipmentCatalog();
+    if (!slots.length) return sec('Equipamento mágico inicial', h('p', { class: 'muted' }, 'O nível e as regras selecionados não concedem itens mágicos iniciais.'));
+    const eligible = (rarity) => catalog.magic.filter((item) => item.rarity === rarity && magicAllowed(item, st));
+    const groups = Object.entries(MAGIC_RARITIES).map(([rarity, label]) => {
+      const group = slots.filter((slot) => slot.rarity === rarity);
+      if (!group.length) return null;
+      const pool = eligible(rarity);
+      return h('div', { class: 'a5-initial-rarity', 'data-magic-rarity': rarity },
+        h('h4', {}, label, ' · ' + group.filter((slot) => !!st.magicSelections[slot.key]).length + '/' + group.length),
+        group.map((slot) => {
+          const item = catalog.byId.get(st.magicSelections[slot.key]);
+          const choose = (record) => {
+            if (A5.cur && A5.st === st && magicSlots(st).some((entry) => entry.key === slot.key)) set((s) => { s.magicSelections[slot.key] = record.id; });
+          };
+          return h('div', { class: 'a5-initial-slot', 'data-magic-slot': slot.key },
+            h('div', { class: 'grow a5-initial-result' }, item ? h('div', { class: 'row wrap a5-initial-item-name' }, h('b', {}, item.name), App.Ficha5e.itemBookButton(concreteMagicItem(item))) : h('span', { class: 'muted' }, pool.length ? 'Item à escolha' : 'Nenhum item disponível nas fontes habilitadas.'),
+              item ? h('small', { class: 'source-meta' }, item.category, sourceChip(item.source, { nested: true })) : null),
+            h('div', { class: 'row wrap' }, btnI('dices', 'Rolar', { 'data-act': 'a5-magic-roll', disabled: !pool.length, onclick: () => choose(pool[Math.floor(Math.random() * pool.length)]) }),
+              btnI('library', 'Escolher', { 'data-act': 'a5-magic-pick', disabled: !pool.length, onclick: () => App.Ficha5e.pickMagicItem({
+                title: 'Escolher item mágico · ' + label, tree: () => filterMagicTree(startingEquipmentCatalog()?.tree || [], (entry) => entry.rarity === rarity && magicAllowed(entry, st)), resolve: concreteMagicItem,
+              }, choose) }),
+              item ? btnI('x', 'Remover', { 'data-act': 'a5-magic-remove', onclick: () => set((s) => { delete s.magicSelections[slot.key]; }) }) : null));
+        }));
+    });
+    return sec('Equipamento mágico inicial', h('label', { class: 'check-row a5-initial-equipment-rules' }, h('input', { type: 'checkbox', checked: st.magicOtherEditions,
+      'data-f': 'a5-magic-other-editions', onchange: (event) => set((s) => { s.magicOtherEditions = event.target.checked; }) }), 'Incluir itens de outras edições'), groups);
+  }
   function tabEquip(pane) {
     const st = A5.st;
     const groups = equipGroups();
-    if (!groups.length) { put(pane, h('p', { class: 'empty' }, 'Escolha a classe e o antecedente para ver o equipamento inicial.')); return; }
+    if (!groups.length) put(pane, h('p', { class: 'empty' }, 'Escolha a classe e o antecedente para ver o equipamento inicial.'));
+    if (!groups.length && !st.initialTrinkets && !st.initialMagic) return;
     if (!X.items) {
       put(pane, h('p', { class: 'muted' }, 'Abrindo o cadastro de itens…'));
       loadAll(true).then(() => render()).catch(() => {});
@@ -1369,6 +1517,8 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
             (v) => set((s) => { s.equip[g.key + ':' + j] = v; }), { 'data-f': 'a5-eqp-' + g.key + j })) : null) : null);
       })));
     }
+    if (st.initialTrinkets) put(pane, trinketEquipment());
+    if (st.initialMagic) put(pane, magicEquipment());
   }
 
   // ---------- Aparência (Plano 84): nome, imagem do personagem e imagem do token ----------

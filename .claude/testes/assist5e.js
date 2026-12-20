@@ -313,6 +313,10 @@ window.addEventListener('load', () => setTimeout(async () => {
     await step('equip');
     for (let i = 0; i < 300 && !$('[data-eq]'); i++) await W(50);
     await click('[data-eq="cls0=A"]', 'pacote A da classe'); await click('[data-eq="bg0=A"]', 'pacote A do antecedente');
+    await click('[data-act="a5-trinket-roll"]', 'bugiganga inicial');
+    await click('[data-magic-slot="Common:0"] [data-act="a5-magic-pick"]', 'item comum inicial'); await pickModal('potion of healing', 'g-potions-of-healing-xdmg');
+    await change($('[data-f="f5-item-version"]'), 'potion-of-healing-xdmg', 'versão da poção'); await click('[data-act="f5-item-confirm"]', 'confirmar poção');
+    await click('[data-magic-slot="Uncommon:0"] [data-act="a5-magic-pick"]', 'item incomum inicial'); await pickModal('bag of holding', 'bag-of-holding-xdmg');
     // ===== Plano 84: Aparência =====
     await step('aparencia');
     await change($('[data-f="a5-name"]'), 'Lia Folhaverde');
@@ -389,6 +393,7 @@ window.addEventListener('load', () => setTimeout(async () => {
     const names = d.magia.list.map((s) => s.name);
     ok(names.includes('Detect Magic') && names.includes('Misty Step') && names.includes('Mage Hand') && names.includes('Magic Missile'), 'magias da linhagem e do Magic Initiate');
     ok(d.itens.some((x) => x.name === 'Quarterstaff') && d.moedas.gp > 0, 'equipamento e ouro');
+    ok(d.itens.some((x) => x.category === 'Bugiganga') && d.itens.some((x) => x.ref === 'potion-of-healing-xdmg') && d.itens.some((x) => x.ref === 'bag-of-holding-xdmg'), 'bugiganga e itens mágicos na ficha');
     ok(d.caract.some((f) => f.name === 'Potent Cantrip') && d.caract.some((f) => f.name === 'Arcane Recovery') && d.caract.some((f) => f.source === 'Espécie'), 'características');
     log.push('Lia: ' + d.classes[0].name + ' ' + d.classes[0].level + ' · PV ' + c.hpMax + ' · CA ' + c.ac + ' · Int ' + d.abil.int + ' · CD ' + c.spell.dc + ' · magias ' + names.length + ' · itens ' + d.itens.map((x) => x.name).join(', ') + ' · PO ' + d.moedas.gp);
     // Dano antes de subir: o PV atual cai
@@ -458,6 +463,7 @@ window.addEventListener('load', () => setTimeout(async () => {
     for (let i = 0; i < 300 && !$('[data-eq]'); i++) await W(50);
     await click('[data-eq="cls0=A"]', 'Chain Mail'); await click('[data-eq="cls1=A"]', 'arma marcial e escudo');
     await change($('[data-f="a5-eqp-cls10"]'), 'longsword-phb', 'arma marcial');
+    await click('[data-act="a5-trinket-roll"]', 'bugiganga de 2014');
     log.push('avisos do Fighter: ' + JSON.stringify(A5.warnings()));
     ok(!Object.keys(A5.warnings()).length, 'Fighter sem avisos');
     await step('aparencia');

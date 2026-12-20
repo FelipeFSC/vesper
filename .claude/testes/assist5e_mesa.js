@@ -29,6 +29,10 @@ window.addEventListener('load', () => setTimeout(async () => {
     $('[data-look-act="class-art"]').click();
     for (let i = 0; i < 200 && !(A5.look && A5.look.art && !A5.look.busy); i++) await W(50);
     ok(A5.look.art && A5.look.img, 'ilustração da classe na Aparência (mesa)');
+    A5.set((s) => { s.tab = 'equip'; });
+    for (let i = 0; i < 100 && !$('[data-act="a5-trinket-roll"]'); i++) await W(50);
+    $('[data-act="a5-trinket-roll"]').click();
+    $('[data-act="a5-magic-roll"]').click();
     A5.set((s) => { s.tab = 'resumo'; });
     for (let i = 0; i < 100 && !$('.a5-sheet .f5'); i++) await W(50);
     ok($('.a5-sheet .sa-bg'), 'Resumo com a arte (mesa)');
@@ -39,6 +43,7 @@ window.addEventListener('load', () => setTimeout(async () => {
     ok(a.bars[0].max === a.bars[0].value && a.bars[0].max > 10, 'PV cheio: ' + a.bars[0].value + '/' + a.bars[0].max);
     ok(a.art && a.img && a.imgFromArt && S.assets[a.art] && S.assets[a.img], 'ficha da mesa nasce com a imagem e o token');
     ok(a.dnd5e.itens.length > 0 && a.actions.length > 0, 'equipamento e ações');
+    ok(a.dnd5e.itens.some((x) => x.category === 'Bugiganga') && a.dnd5e.itens.some((x) => x.magic && x.rarity === 'Common'), 'bugiganga e item mágico inicial na mesa');
     log.push('Kael: ' + a.dnd5e.classes[0].name + ' ' + a.dnd5e.classes[0].level + ' · PV ' + a.bars[0].max + ' · itens ' + a.dnd5e.itens.length + ' · ações ' + a.actions.map((x) => x.name).join(', '));
     // Subir de nível pela janela da mesa
     const win = [...document.querySelectorAll('.win')].find((w) => w.querySelector('.f5'));

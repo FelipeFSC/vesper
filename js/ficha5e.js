@@ -2,6 +2,7 @@
 import { flushSync, mount, unmount } from 'svelte';
 import SheetTabs from '../src/ui/SheetTabs.svelte';
 import InventoryItems from '../src/ui/InventoryItems.svelte';
+import { filterMagicTree } from '../src/domain/starting-equipment.mjs';
 /*
  * Ficha de D&D 5e (Plano 51, parte A), no modelo da ficha do Roll20.
  * O mesmo desenho serve à página Criar ficha (ficha.js) e à janela da ficha na mesa (ui.js):
@@ -135,18 +136,55 @@ import InventoryItems from '../src/ui/InventoryItems.svelte';
       origins.length ? h('div', { class: 'f5-kv f5-spell-book-facts f5-spell-book-origins' }, origins) : null];
     panel.replaceChildren(...parts.filter((part) => part != null));
   }
+  function itemBookContent(panel, item) {
+    const r = item || {}, w = r.weapon, armor = r.armor, bonus = r.bonus || {};
+    const rows = [];
+    const fact = (label, value) => { if (value != null && value !== '') rows.push(h('span', {}, h('small', { class: 'f5-book-purple' }, label), String(value))); };
+    const dist = (value) => App.Units.dist(Number(value));
+    fact('Categoria', r.category);
+    fact('Raridade', ({ Common: 'Comum', Uncommon: 'Incomum', Rare: 'Raro', 'Very Rare': 'Muito raro', Legendary: 'Lendário', Artifact: 'Artefato' })[r.rarity] || r.rarity);
+    fact('Edição', App.Dados5e.recordEditionName(r));
+    fact('Sintonização', r.attune === true ? 'Sim' : r.attune || 'Não');
+    fact('Peso', r.weight != null ? App.Units.weight(r.weight) : null);
+    fact('Preço de referência', r.cost != null ? (r.cost / 100).toLocaleString('pt-BR') + ' PO' + (r.costOrigin === 'rarity' ? ' (estimado)' : '') : null);
+    if (w) {
+      fact('Dano', [w.damage, ...(w.extraDamage || [])].filter((d) => d?.dice).map((d) => [d.dice, d.type].filter(Boolean).join(' ')).join(' + '));
+      fact('Duas mãos', w.versatile);
+      fact('Alcance', [w.reach != null ? dist(w.reach) : '', w.range?.normal != null ? dist(w.range.normal) + (w.range.long != null ? ' / ' + dist(w.range.long) : '') : ''].filter(Boolean).join(' · '));
+      fact('Propriedades', (w.properties || []).join(', '));
+      fact('Maestria', (w.mastery || []).join(', '));
+      fact('Bônus de ataque', w.bonusAttack ? sg(w.bonusAttack) : null);
+      fact('Bônus de dano', w.bonusDamage ? sg(w.bonusDamage) : null);
+    }
+    if (armor) {
+      const ac = num(armor.ac) + num(armor.bonusAc);
+      fact('CA', armor.type === 'shield' ? sg(ac) : ac + (armor.type === 'heavy' ? '' : ' + DES' + (armor.dexMax != null ? ' (máx. ' + armor.dexMax + ')' : '')));
+      fact('Força mínima', armor.strength || null);
+      fact('Furtividade', armor.stealth ? 'Desvantagem' : null);
+    }
+    for (const [key, label] of [['ac', 'Bônus de CA'], ['spellAttack', 'Ataque de magia'], ['spellSaveDc', 'CD de magia'], ['savingThrow', 'Salvaguardas'], ['abilityCheck', 'Testes de atributo']]) {
+      if (bonus[key] && !(key === 'ac' && armor)) fact(label, sg(bonus[key]));
+    }
+    panel.replaceChildren(h('b', { class: 'f5-spell-book-title' }, r.name || 'Item'),
+      ...(r.source ? [h('small', { class: 'muted source-meta' }, 'Fonte', sourceChip(r.source, { detail: true }), r.page != null ? 'p. ' + r.page : null)] : []),
+      ...(rows.length ? [h('div', { class: 'f5-kv f5-spell-book-facts' }, rows)] : []),
+      r.description || r.text ? textView(r.description || r.text) : h('p', { class: 'muted' }, 'Descrição não disponível no cadastro.'));
+  }
   const fullSpell = (s) => s.ref ? () => App.Dados5e.get('spells', s.ref).then((record) => {
     if (!record) return s;
     const catalogText = [record.description, record.higher?.text].filter(Boolean).join('\n\n');
     return s.text && s.text !== catalogText ? Object.assign({}, record, { text: s.text }) : record;
   }).catch(() => s) : s;
-  F5.spellBookButton = (spell, attrs = {}) => iconBtn('book-open', 'Ler descrição completa da magia', (event) => {
+  function bookButton(record, attrs, kind, content) {
+    const isSpell = kind === 'spell', id = isSpell ? 'f5-spell-book' : 'f5-item-book';
+    const name = isSpell ? 'magia' : 'item';
+    return iconBtn('book-open', 'Ler descrição completa ' + (isSpell ? 'da magia' : 'do item'), (event) => {
     event.preventDefault();
     event.stopPropagation();
     const button = event.currentTarget;
     if (spellBook && spellBook.button === button) { F5.closeSpellBook(); return; }
     F5.closeSpellBook();
-    const panel = h('div', { class: 'f5-spell-book', id: 'f5-spell-book', role: 'dialog', 'aria-label': 'Descrição da magia', tabindex: '-1' });
+    const panel = h('div', { class: 'f5-spell-book', id, role: 'dialog', 'aria-label': 'Descrição ' + (isSpell ? 'da magia' : 'do item'), tabindex: '-1' });
     const outside = (e) => { if (!panel.contains(e.target) && !button.contains(e.target)) F5.closeSpellBook(); };
     const escape = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); F5.closeSpellBook(true); } };
     const reposition = () => {
@@ -160,22 +198,26 @@ import InventoryItems from '../src/ui/InventoryItems.svelte';
     document.body.append(panel);
     button.setAttribute('aria-expanded', 'true');
     spellBook = { panel, button, outside, escape, reposition };
-    if (typeof spell === 'function') panel.append(h('p', { class: 'muted' }, 'Abrindo o cadastro…'));
-    else spellBookContent(panel, spell);
+    if (typeof record === 'function') panel.append(h('p', { class: 'muted' }, 'Abrindo o cadastro…'));
+    else content(panel, record);
     reposition();
     panel.focus();
     document.addEventListener('pointerdown', outside, true);
     document.addEventListener('keydown', escape, true);
     window.addEventListener('scroll', reposition, true);
     window.addEventListener('resize', reposition);
-    if (typeof spell === 'function') Promise.resolve().then(spell).then((record) => {
+    if (typeof record === 'function') Promise.resolve().then(record).then((resolved) => {
       if (spellBook?.panel !== panel) return;
-      spellBookContent(panel, record || { name: button.dataset.spellName });
+      content(panel, resolved || { name: isSpell ? button.dataset.spellName : button.dataset.itemName });
       reposition();
     }).catch(() => {
-      if (spellBook?.panel === panel) spellBookContent(panel, { name: button.dataset.spellName });
+      if (spellBook?.panel === panel) content(panel, { name: isSpell ? button.dataset.spellName : button.dataset.itemName });
     });
-  }, Object.assign({ class: 'icon-btn f5-spell-book-btn', type: 'button', 'aria-expanded': 'false', 'aria-controls': 'f5-spell-book', 'data-spell-name': typeof spell === 'function' ? '' : spell.name }, attrs));
+    }, Object.assign({ class: 'icon-btn f5-spell-book-btn' + (isSpell ? '' : ' f5-item-book-btn'), type: 'button', 'aria-expanded': 'false', 'aria-controls': id,
+      ['data-' + kind + '-name']: typeof record === 'function' ? '' : record?.name || name }, attrs));
+  }
+  F5.spellBookButton = (spell, attrs = {}) => bookButton(spell, attrs, 'spell', spellBookContent);
+  F5.itemBookButton = (item, attrs = {}) => bookButton(item, attrs, 'item', itemBookContent);
 
   // ---------- Escolher de um cadastro ----------
   const SUB = {
@@ -195,7 +237,7 @@ import InventoryItems from '../src/ui/InventoryItems.svelte';
     const close = () => { off(); F5.closeSpellBook(); back.remove(); };
     const list = h('div', { class: 'f5-pick-list' }, h('p', { class: 'muted' }, 'Abrindo o cadastro…'));
     let q = '', all = [], edOnly = !!opts.edition, extra = opts.extraOn !== false;
-    const candidates = () => App.Dados5e.visible(tab).filter((r) => (!edOnly || App.Dados5e.matchesEdition(r, opts.edition)) && (!opts.filter || opts.filter(r)) && (!opts.extra || !extra || opts.extra.test(r)));
+    const candidates = () => (opts.records ? opts.records() : App.Dados5e.visible(tab)).filter((r) => (!edOnly || App.Dados5e.matchesEdition(r, opts.edition)) && (!opts.filter || opts.filter(r)) && (!opts.extra || !extra || opts.extra.test(r)));
     const sources = App.Dados5e.sourceControl(candidates, null, () => fill());
     const off = App.Fontes.subscribe(() => { sources.refresh(); fill(); });
     const fill = () => {
@@ -227,6 +269,77 @@ import InventoryItems from '../src/ui/InventoryItems.svelte';
     document.body.append(back);
     App.Dados5e.load(tab).then((L) => { all = L; sources.refresh(); fill(); const s = box.querySelector('input[data-f="f5-pick-q"]'); if (s) s.focus(); })
       .catch((e) => { list.textContent = 'Não consegui abrir o cadastro: ' + e.message; });
+  };
+
+  // O seletor de equipamento inicial recebe uma árvore de opções já elegíveis.
+  F5.pickMagicItem = function (opts, onPick) {
+    const back = h('div', { class: 'modal-back f5-pick-back' });
+    const list = h('div', { class: 'f5-pick-list' });
+    let query = '', rootId = '', versionId = '', baseId = '';
+    const categories = new Set();
+    const categoryMenu = h('details', { class: 'f5-item-category-filter' });
+    const categoryTitle = h('summary', { class: 'btn small' }, 'Categoria');
+    const categoryOptions = h('div', { class: 'f5-source-menu f5-category-options' });
+    categoryMenu.append(categoryTitle, categoryOptions);
+    const eachLeaf = (node) => node.children ? node.children.flatMap(eachLeaf) : [node];
+    const categoryOf = (leaf) => [...new Set([leaf.category, ...(leaf.categories || [])].filter(Boolean))];
+    const tree = () => filterMagicTree(opts.tree(), (leaf) => !categories.size || categoryOf(leaf).some((category) => categories.has(category)));
+    const sources = App.Dados5e.sourceControl(tree, null, () => fill());
+    const close = () => { off(); F5.closeSpellBook(); back.remove(); };
+    const pick = (leaf) => { close(); onPick(leaf.choice); };
+    const refreshCategories = () => {
+      const names = [...new Set(opts.tree().flatMap(eachLeaf).flatMap(categoryOf))].sort((a, b) => a.localeCompare(b));
+      for (const category of categories) if (!names.includes(category)) categories.delete(category);
+      categoryTitle.textContent = categories.size ? 'Categoria (' + categories.size + ')' : 'Categoria';
+      categoryOptions.replaceChildren(h('button', { class: 'f5-source-reset', type: 'button', onclick: () => {
+        categories.clear(); refreshCategories(); sources.refresh(); fill();
+      } }, 'Todas as categorias'), ...names.map((category) => h('label', { class: 'check-row' }, chk(categories.has(category), (checked) => {
+        if (checked) categories.add(category); else categories.delete(category);
+        refreshCategories(); sources.refresh(); fill();
+      }, { 'data-item-category': category }), category)));
+    };
+    function configuration(root) {
+      const selectedVersion = root.kind === 'group' ? root.children.find((node) => node.id === versionId) : root;
+      const bases = selectedVersion?.children || [];
+      const resolved = selectedVersion?.children ? bases.find((node) => node.id === baseId) || (bases.length === 1 ? bases[0] : null) : selectedVersion;
+      const versionOptions = root.kind === 'group' ? Object.fromEntries([['', 'Escolha uma versão…'], ...root.children.slice().sort((a, b) => Number(b.id.endsWith('-initial')) - Number(a.id.endsWith('-initial')) || a.name.localeCompare(b.name)).map((node) => [node.id, node.name + ' [' + App.Fontes.label(node.source) + ']'])]) : null;
+      const sourcePriority = (source) => ({ XPHB: 0, PHB: 1, XDMG: 2, DMG: 3 })[source] ?? 4;
+      const baseOptions = Object.fromEntries([['', 'Escolha uma base…'], ...bases.slice().sort((a, b) => sourcePriority(a.baseSource) - sourcePriority(b.baseSource) || a.name.localeCompare(b.name) || a.id.localeCompare(b.id)).map((node) => [node.id, node.name + (node.baseSource ? ' [' + App.Fontes.label(node.baseSource) + ']' : '')])]);
+      return h('div', { class: 'f5-item-configuration', 'data-item-configuration': root.id },
+        versionOptions ? field('Versão', sel(selectedVersion?.id || '', versionOptions, (value) => { versionId = value; baseId = ''; fill(); }, { 'data-f': 'f5-item-version' })) : null,
+        bases.length ? field('Base compatível', sel(resolved?.id || '', baseOptions, (value) => { baseId = value; fill(); }, { 'data-f': 'f5-item-base', disabled: bases.length === 1 })) : null,
+        resolved ? h('div', { class: 'row wrap' }, h('b', { class: 'grow' }, resolved.name), sourceChip(resolved.source, { nested: true }), F5.itemBookButton(opts.resolve(resolved.choice))) : null,
+        btnI('check', 'Selecionar item', { class: 'btn primary small', disabled: !resolved, 'data-act': 'f5-item-confirm', onclick: () => { if (resolved) pick(resolved); } }));
+    }
+    function fill() {
+      F5.closeSpellBook();
+      const scroll = list.scrollTop;
+      const words = U.slug(query).split(/[_-]+/).filter(Boolean);
+      const searchable = (node) => [node.name, node.source, App.Fontes.label(node.source), App.Dados5e.srcName(node.source), ...(node.tags || []), ...(node.children || []).map(searchable)].join(' ');
+      const roots = tree().filter((node) => sources.matches(node) && words.every((word) => U.slug(searchable(node)).includes(word)))
+        .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+      list.replaceChildren(...roots.slice(0, 200).map((root) => {
+        const expanded = root.id === rootId && !!root.children;
+        const row = h('button', { class: 'f5-pick-item', 'data-id': root.id, 'aria-expanded': root.children ? String(expanded) : null, onclick: () => {
+          if (!root.children) { pick(root); return; }
+          rootId = expanded ? '' : root.id; versionId = baseId = ''; fill();
+        } }, h('b', {}, root.name), h('small', { class: 'source-meta' }, root.children ? (root.kind === 'group' ? 'Grupo' : 'Família') + ' · ' + root.children.length + ' opções' : SUB.items(root), sourceChip(root.source, { nested: true })));
+        return h('div', { class: 'f5-item-pick-row' }, row, expanded ? configuration(root) : null);
+      }));
+      if (!roots.length) list.append(h('p', { class: 'empty' }, 'Nada encontrado.'));
+      if (roots.length > 200) list.append(h('p', { class: 'hint' }, 'Mostrando 200 de ' + roots.length + '. Digite mais para filtrar.'));
+      list.scrollTop = scroll;
+    }
+    const off = App.Fontes.subscribe(() => { refreshCategories(); sources.refresh(); fill(); });
+    const input = h('input', { placeholder: 'Buscar…', 'data-f': 'f5-pick-q', oninput: (event) => { query = event.target.value; fill(); } });
+    const box = h('div', { class: 'modal f5-pick f5-magic-item-pick', role: 'dialog', 'aria-label': opts.title },
+      h('div', { class: 'win-head' }, ic('library'), h('span', { class: 'win-title' }, opts.title), iconBtn('x', 'Fechar', close)),
+      h('div', { class: 'win-body' }, h('div', { class: 'a5-search-row' }, h('div', { class: 'search-box' }, ic('search'), input), sources.element, categoryMenu), list));
+    back.append(box);
+    back.addEventListener('pointerdown', (event) => { if (event.target === back) close(); });
+    box.addEventListener('keydown', (event) => { if (event.key === 'Escape') { event.stopPropagation(); close(); } });
+    document.body.append(back);
+    refreshCategories(); sources.refresh(); fill(); input.focus();
   };
 
   // ---------- Desenho ----------
