@@ -285,6 +285,7 @@
 .a5-spell.on:hover { background: var(--accent-soft); }
 .a5-spell.on:not(:has(.a5-spell-select)) { cursor: default; }
 .a5-bg-free { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel2); }
+.a5-house-rules { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 @media (max-width: 650px) { .a5-spell-grid { grid-template-columns: 1fr; } }
 .a5-eq { display: flex; flex-direction: column; gap: 6px; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .a5-eq .f5-f { max-width: 320px; }

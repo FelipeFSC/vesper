@@ -119,3 +119,4 @@ A partir da versão 1.0, **cada tarefa começa com um plano** nesta pasta. O usu
 | 93 | [Chips de fontes de publicação](93-chips-de-fontes.md) | Concluído (com correção das seleções) |
 | 94 | [Formatação das descrições](94-formatacao-das-descricoes.md) | Concluído |
 | 95 | [Correção do filtro de edição das fontes](95-filtro-edicao-das-fontes.md) | Concluído |
+| 96 | [Regras da Casa na criação de personagem](96-regras-da-casa.md) | Concluído |

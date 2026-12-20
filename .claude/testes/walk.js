@@ -110,6 +110,17 @@ window.addEventListener('load', () => setTimeout(async () => {
         click('.a5-image-modal [aria-label="Fechar imagem"]');
         App.Assist5e.close();
       }
+      if (st.title === 'Regras da Casa do personagem') {
+        await App.Assist5e.open({});
+        click('[data-f="a5-bg-free-ability"]');
+        click('[data-f="a5-bg-free-feat"]');
+        if (!App.Assist5e.st.bgFreeAbility || !App.Assist5e.st.bgFreeFeat) throw new Error('Regras da Casa de 5.5e não ativaram');
+        const ed = q('[data-f="a5-ed"]');
+        ed.value = '2014'; ed.dispatchEvent(new Event('change', { bubbles: true }));
+        click('[data-f="a5-sp-free-ability"]');
+        if (!App.Assist5e.st.spFreeAbility || App.Assist5e.st.bgFreeAbility || App.Assist5e.st.bgFreeFeat) throw new Error('Regra da Casa de 5e ou limpeza de edição falhou');
+        App.Assist5e.close();
+      }
       if (st.title === 'Escolha as fontes de conteúdo') {
         click('#table-sources'); await W(500);
         if (!q('.source-settings-back')) throw new Error('Fontes de Conteúdo não abriu');

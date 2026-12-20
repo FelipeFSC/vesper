@@ -121,11 +121,36 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
     if (!f) return;
     benefitChoices(out, f.benefits, Object.assign({}, base, { key: 'ft:' + base.key, source: 'Talento: ' + f.name }));
   }
+  // Regras da casa: os valores de cada aumento continuam os mesmos, e só
+  // a escolha do atributo muda. Penalidades fixas continuam no atributo original.
+  function freeAbilityBenefits(benefits) {
+    if (!benefits?.ability?.length) return benefits;
+    const ability = benefits.ability.map((block) => {
+      const fixed = Object.entries(block.fixed || {});
+      const weights = fixed.filter(([, value]) => value > 0).map(([, value]) => value);
+      if (block.weighted) weights.push(...block.weighted.weights);
+      if (block.choose) weights.push(...Array.from({ length: block.choose.count || 1 }, () => block.choose.amount || 1));
+      // Todos os atributos já recebem o mesmo bônus: não há escolha a fazer.
+      const allSame = !block.choose && !block.weighted && weights.length === R.AB.length && weights.every((value) => value === weights[0]);
+      if (!weights.length || allSame) return block;
+      const penalties = Object.fromEntries(fixed.filter(([, value]) => value < 0));
+      const result = { ...block, weighted: { from: R.AB, weights: weights.sort((a, b) => b - a) } };
+      delete result.choose;
+      delete result.fixed;
+      if (Object.keys(penalties).length) result.fixed = penalties;
+      return result;
+    });
+    return { ...benefits, ability };
+  }
   // Benefícios da espécie com a opção (a opção traz só o que muda)
   function speciesBenefits(sp, optName) {
     const o = optName && App.Fontes.speciesOption(sp, optName);
-    return o && o.benefits ? Object.assign({}, sp.benefits || {}, o.benefits) : sp.benefits || {};
+    const benefits = o && o.benefits ? Object.assign({}, sp.benefits || {}, o.benefits) : sp.benefits || {};
+    const st = A5.st;
+    return st.edicao === '2014' && st.spFreeAbility ? freeAbilityBenefits(benefits) : benefits;
   }
+  const backgroundRule = (bg, rule) => A5.st.edicao === '2024' && D5.recordEdition(bg) === '2024' && A5.st[rule];
+  const backgroundBenefits = (bg) => backgroundRule(bg, 'bgFreeAbility') ? freeAbilityBenefits(bg.benefits || {}) : bg.benefits || {};
   // Opção de classe com contagem por nível: quantas a mais no nível L
   const inc = (arr, L) => Math.max(0, num((arr || [])[L - 1]) - (L > 1 ? num((arr || [])[L - 2]) : 0));
 
@@ -191,15 +216,11 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
       });
     }
     if (isNew && bg) {
-      const benefits = clone(bg.benefits || {});
-      if (st.bgFreeAbility) for (const block of benefits.ability || []) {
-        if (block.weighted) block.weighted.from = R.AB;
-        if (block.choose) block.choose.from = R.AB;
-      }
-      benefitChoices(out, benefits, { key: 'bg', level: 0, source: bg.name });
+      benefitChoices(out, backgroundBenefits(bg), { key: 'bg', level: 0, source: bg.name });
+      const freeFeat = backgroundRule(bg, 'bgFreeFeat');
       (bg.feats || []).forEach((f, i) => {
-        const id = st.bgFreeFeat ? st.ch['bgft:' + i] : f.feat;
-        if (id) featChoices(out, id, { key: 'bgft:' + i, level: 0, groupPre: st.bgFreeFeat ? '' : f.choice });
+        const id = freeFeat ? st.ch['bgft:' + i] : f.feat;
+        if (id) featChoices(out, id, { key: 'bgft:' + i, level: 0, groupPre: freeFeat ? '' : f.choice });
       });
     }
     // Aumentos de atributo da origem ficam na aba Atributos
@@ -292,16 +313,17 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
       const txt = (sp.traits || []).concat((App.Fontes.speciesOption(sp, st.speciesOpt) || {}).traits || []).map((t) => t.text).join('\n');
       d.hp.perLevel = num(d.hp.perLevel) + perLevelOf(txt);
     }
-    if (st.mode === 'new' && bg) { F5.applyBackground(d, bg); fixedBenefits(bg.benefits, bg.name); }
+    if (st.mode === 'new' && bg) { F5.applyBackground(d, bg); fixedBenefits(backgroundBenefits(bg), bg.name); }
     // Talentos (fixos do antecedente e da espécie, e os escolhidos)
     const featIds = [];
     if (st.mode === 'new' && bg) {
       d.antecedente.feats = [];
+      const freeFeat = backgroundRule(bg, 'bgFreeFeat');
       (bg.feats || []).forEach((f, i) => {
-        const id = st.bgFreeFeat ? st.ch['bgft:' + i] : f.feat;
+        const id = freeFeat ? st.ch['bgft:' + i] : f.feat;
         const rec = byId('feats', id);
         if (!id || !rec) return;
-        const pre = st.bgFreeFeat ? '' : f.choice;
+        const pre = freeFeat ? '' : f.choice;
         const name = rec.name + (pre ? ' (' + pre + ')' : '');
         d.antecedente.feats.push({ ref: id, name });
         featIds.push({ id, key: 'bgft:' + i, pre, name });
@@ -312,7 +334,9 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
     const all = needs();
     for (const c of all) {
       const v = st.ch[c.key];
-      if (v == null) continue;
+      // Um bloco pode conter valores fixos e escolhas pendentes, como as
+      // penalidades raciais. Os valores fixos valem desde a prévia inicial.
+      if (v == null && c.type !== 'ability') continue;
       if (c.type === 'list') {
         for (const x of picks(c.key).slice(0, c.count)) {
           if (c.kind === 'skill') d.skills[x] = Math.max(1, num(d.skills[x]));
@@ -430,7 +454,7 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
       hpMethod: 'avg', hpRolls: {},
       classId: up ? c0.ref : null, subId: up && c0.sub ? c0.sub.ref : null,
       speciesId: d && d.especie ? d.especie.ref : null, speciesOpt: d && d.especie ? d.especie.option || '' : '', size: '',
-      bgId: d && d.antecedente ? d.antecedente.ref : null, bgFreeAbility: false, bgFreeFeat: false,
+      bgId: d && d.antecedente ? d.antecedente.ref : null, bgFreeAbility: false, bgFreeFeat: false, spFreeAbility: false,
       ch: {}, spells: { cantrips: [], list: [] }, equip: {}, base0: d, tab: up ? 'classe' : 'regras', ci: 0,
     };
   }
@@ -479,7 +503,7 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
       if (!st.speciesId) add('especie', 'Escolha a espécie.');
       if (!st.bgId) add('antecedente', 'Escolha o antecedente.');
       const bg = byId('backgrounds', st.bgId);
-      if (bg && st.bgFreeFeat) (bg.feats || []).forEach((f, i) => { if (f.feat && !st.ch['bgft:' + i]) add('antecedente', 'Escolha o Talento de Origem livre.'); });
+      if (bg && backgroundRule(bg, 'bgFreeFeat')) (bg.feats || []).forEach((f, i) => { if (f.feat && !st.ch['bgft:' + i]) add('antecedente', 'Escolha o Talento de Origem livre.'); });
       if (st.method === 'pointbuy' && pbSpent(st) > 27) add('atributos', 'Compra de pontos: ' + pbSpent(st) + ' de 27 pontos.');
       const empty = R.AB.filter((k) => chosen(k) == null);
       if (st.method === 'roll' && st.rolls.some((r) => !r)) add('atributos', 'Role os atributos (Rolar tudo).');
@@ -909,9 +933,21 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
     put(pane, sec(up ? 'Subir de nível' : 'Regras',
       up ? h('p', { class: 'hint' }, 'A ficha está no nível ' + st.fromLevel + '. Os níveis novos vão para a classe escolhida na etapa Classe (uma das que a ficha tem, ou uma nova). O assistente mostra só o que eles pedem; o resto da ficha (PV atual, itens, moedas, biografia) fica como está.') : null,
       h('div', { class: 'f5-grid3' },
-        field('Edição', sel(st.edicao, { 2024: editionName('2024'), 2014: editionName('2014') }, (v) => set((s) => { s.edicao = v; if (!up) { s.classId = s.subId = s.speciesId = s.bgId = null; s.bgFreeAbility = s.bgFreeFeat = false; s.ch = {}; s.spells = { cantrips: [], list: [] }; } }), { disabled: up, 'data-f': 'a5-ed' })),
+        field('Edição', sel(st.edicao, { 2024: editionName('2024'), 2014: editionName('2014') }, (v) => set((s) => { s.edicao = v; if (!up) { s.classId = s.subId = s.speciesId = s.bgId = null; s.speciesOpt = s.size = ''; s.bgFreeAbility = s.bgFreeFeat = s.spFreeAbility = false; s.ch = {}; s.equip = {}; s.spells = { cantrips: [], list: [] }; } }), { disabled: up, 'data-f': 'a5-ed' })),
         field(up ? 'Subir até o nível' : 'Nível', sel(st.level, lvOpts, (v) => set((s) => { s.level = num(v, 1); }), { 'data-f': 'a5-level' })),
         field('Pontos de vida', sel(st.hpMethod, { avg: 'Média (arredondada para cima)', roll: 'Rolar o dado de vida' }, (v) => set((s) => { s.hpMethod = v; }), { 'data-f': 'a5-hp' })))));
+    if (!up) {
+      const option = (key, label, id, clear) => h('label', { class: 'check-row' },
+        h('input', { type: 'checkbox', checked: st[key], 'data-f': id, onchange: (e) => set((s) => {
+          s[key] = e.target.checked;
+          for (const k of Object.keys(s.ch)) if (clear.test(k)) delete s.ch[k];
+        }) }), label);
+      put(pane, sec('Regras da Casa', h('div', { class: 'a5-house-rules' },
+        st.edicao === '2024' ? [
+          option('bgFreeAbility', 'Escolha de pontos atributos livres para os bônus do antecedente', 'a5-bg-free-ability', /^bg:ab$/),
+          option('bgFreeFeat', 'Escolha de talento de origem livre para o antecedente', 'a5-bg-free-feat', /^(bgft:|ft:bgft:)/),
+        ] : option('spFreeAbility', 'Escolha de pontos de atributos livres para os bônus da raça', 'a5-sp-free-ability', /^sp:ab$/))));
+    }
   }
   function hpRolls() {
     const st = A5.st, cls = byId('classes', st.classId);
@@ -1019,30 +1055,29 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
       put(right, hero('species', sp, h('h3', { class: 'a5-title' }, sp.name, h('small', { class: 'muted source-meta' }, D5.recordEditionName(sp), sourceChip(sp.source, { detail: true }))),
           h('div', { class: 'f5-kv' }, h('span', {}, h('small', {}, 'Tamanho'), sizes.map((x) => R.SIZES[x] || x).join(' ou ')),
             h('span', {}, h('small', {}, 'Deslocamento'), Object.entries(sp.speed || {}).filter(([, v]) => num(v)).map(([k, v]) => (R.SPEEDS[k] || k) + ' ' + (App.Units ? App.Units.dist(num(v)) : v + ' m')).join(', ')))),
-        (sp.options || []).length ? field(st.edicao === '2014' ? 'Sub-raça' : 'Linhagem', sel(st.speciesOpt, [{ v: '', label: 'Nenhuma' }].concat(App.Fontes.speciesOptions(sp).map((o) => { const label = App.Fontes.speciesOptionLabel(sp, o); return { v: label, label }; })), (v) => set((s) => { s.speciesOpt = v; for (const k of Object.keys(s.ch)) if (/^sp(:|ft)/.test(k)) delete s.ch[k]; }), { 'data-f': 'a5-spopt' })) : null,
+        (sp.options || []).length ? field(st.edicao === '2014' ? 'Sub-raça' : 'Linhagem', sel(st.speciesOpt, [{ v: '', label: 'Nenhuma' }].concat(App.Fontes.speciesOptions(sp).map((o) => { const label = App.Fontes.speciesOptionLabel(sp, o); return { v: label, label }; })), (v) => set((s) => { s.speciesOpt = v; for (const k of Object.keys(s.ch)) if (/^(sp(:|ft)|ft:spft:)/.test(k)) delete s.ch[k]; }), { 'data-f': 'a5-spopt' })) : null,
         sizes.length > 1 ? field('Tamanho', sel(st.size || sizes[sizes.length - 1], sizes.map((x) => ({ v: x, label: R.SIZES[x] || x })), (v) => set((s) => { s.size = v; }), { 'data-f': 'a5-size' })) : null,
         h('div', { class: 'a5-feats' }, (sp.traits || []).concat((App.Fontes.speciesOption(sp, st.speciesOpt) || {}).traits || []).map((t) => h('details', {}, h('summary', { class: 'f5-feature-title', 'data-feature-source': 'Espécie' }, t.name), textView(t.text)))));
     } else put(right, h('p', { class: 'empty' }, 'Escolha uma espécie na lista.'));
-    put(pane, h('div', { class: 'a5-split' }, recordList('species', st.speciesId, null, (r) => set((s) => { s.speciesId = r.id; s.speciesOpt = ''; s.size = ''; for (const k of Object.keys(s.ch)) if (/^sp(:|ft)/.test(k)) delete s.ch[k]; }), null, 'banners'), right));
+    put(pane, h('div', { class: 'a5-split' }, recordList('species', st.speciesId, null, (r) => set((s) => { s.speciesId = r.id; s.speciesOpt = ''; s.size = ''; for (const k of Object.keys(s.ch)) if (/^(sp(:|ft)|ft:spft:)/.test(k)) delete s.ch[k]; }), null, 'banners'), right));
   }
   function tabAntecedente(pane) {
     const st = A5.st, bg = byId('backgrounds', st.bgId);
     const right = h('div', { class: 'a5-detail' });
     if (bg) {
+      const freeFeat = backgroundRule(bg, 'bgFreeFeat');
       put(right, hero('backgrounds', bg, h('h3', { class: 'a5-title' }, bg.name, h('small', { class: 'muted source-meta' }, D5.recordEditionName(bg), sourceChip(bg.source, { detail: true })))),
         h('div', { class: 'a5-profs' }, profRows((bg.benefits || {}).proficiencies),
           (bg.feats || []).length ? h('div', {}, 'Talento: ', bg.feats.flatMap((f, i) => {
             const sep = i ? ', ' : '';
-            if (!st.bgFreeFeat) return [sep, h('span', { class: 'f5-feature-title', 'data-feature-source': 'Talento' }, f.name), f.choice ? ' (' + f.choice + ')' : ''];
+            if (!freeFeat) return [sep, h('span', { class: 'f5-feature-title', 'data-feature-source': 'Talento' }, f.name), f.choice ? ' (' + f.choice + ')' : ''];
             const chosen = byId('feats', st.ch['bgft:' + i]);
             return [sep, chosen ? h('span', { class: 'f5-feature-title', 'data-feature-source': 'Talento' }, chosen.name) : 'pendente'];
           })) : null,
-          (bg.benefits && bg.benefits.ability || []).length ? h('div', {}, 'Atributos: ' + (st.bgFreeAbility ? R.AB : ((bg.benefits.ability[0].weighted || {}).from || [])).map((k) => R.AB_PT[k]).join(', ') + ' (escolha na aba Atributos)') : null),
+          (bg.benefits && bg.benefits.ability || []).length ? h('div', {}, 'Atributos: ' + (backgroundRule(bg, 'bgFreeAbility') ? R.AB : ((bg.benefits.ability[0].weighted || {}).from || [])).map((k) => R.AB_PT[k]).join(', ') + ' (escolha na aba Atributos)') : null),
         bg.feature ? h('details', { open: true }, h('summary', { class: 'f5-feature-title', 'data-feature-source': 'Antecedente' }, bg.feature.name), textView(bg.feature.text)) : null);
-      if (D5.recordEdition(bg) === '2024') put(right, h('div', { class: 'a5-bg-free' },
-        (bg.benefits?.ability || []).length ? h('label', { class: 'check-row' }, h('input', { type: 'checkbox', checked: st.bgFreeAbility, 'data-f': 'a5-bg-free-ability', onchange: (e) => set((s) => { s.bgFreeAbility = e.target.checked; delete s.ch['bg:ab']; }) }), 'Atributos livres para os bônus do antecedente') : null,
-        (bg.feats || []).some((f) => f.feat) ? h('label', { class: 'check-row' }, h('input', { type: 'checkbox', checked: st.bgFreeFeat, 'data-f': 'a5-bg-free-feat', onchange: (e) => set((s) => { s.bgFreeFeat = e.target.checked; for (const k of Object.keys(s.ch)) if (/^(bgft:|ft:bgft:)/.test(k)) delete s.ch[k]; }) }), 'Talento de Origem livre') : null,
-        st.bgFreeFeat ? (bg.feats || []).map((f, i) => {
+      if (freeFeat && (bg.feats || []).some((f) => f.feat)) put(right, h('div', { class: 'a5-bg-free' },
+        (bg.feats || []).map((f, i) => {
           if (!f.feat) return null;
           const chosen = byId('feats', st.ch['bgft:' + i]);
           return h('div', { class: 'row wrap' }, chosen ? h('span', { class: 'f5-feature-title', 'data-feature-source': 'Talento' }, chosen.name) : h('span', {}, 'Escolha um Talento de Origem'),
@@ -1050,10 +1085,10 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
               s.ch['bgft:' + i] = r.id;
               for (const k of Object.keys(s.ch)) if (k.startsWith('ft:bgft:' + i)) delete s.ch[k];
             })) }));
-        }) : null));
+        })));
       if (bg.description) put(right, h('details', { open: D5.recordEdition(bg) === '2024' }, h('summary', { class: 'f5-feature-title', 'data-feature-source': 'Antecedente' }, 'Texto do antecedente'), textView(bg.description)));
     } else put(right, h('p', { class: 'empty' }, 'Escolha um antecedente na lista.'));
-    put(pane, h('div', { class: 'a5-split' }, recordList('backgrounds', st.bgId, (r) => !r.variantOf || true, (r) => set((s) => { s.bgId = r.id; s.bgFreeAbility = s.bgFreeFeat = false; s.equip = Object.fromEntries(Object.entries(s.equip).filter(([k]) => !/^bg/.test(k))); for (const k of Object.keys(s.ch)) if (/^(bg|ft:bgft)/.test(k)) delete s.ch[k]; }), null, 'banners'), right));
+    put(pane, h('div', { class: 'a5-split' }, recordList('backgrounds', st.bgId, (r) => !r.variantOf || true, (r) => set((s) => { s.bgId = r.id; s.equip = Object.fromEntries(Object.entries(s.equip).filter(([k]) => !/^bg/.test(k))); for (const k of Object.keys(s.ch)) if (/^(bg|ft:bgft)/.test(k)) delete s.ch[k]; }), null, 'banners'), right));
   }
   // ---------- Atributos (Plano 54: modelo do Roll20) ----------
   const METHOD_TABS = [['standard', 'Conjunto padrão'], ['pointbuy', 'Compra de pontos'], ['roll', 'Rolar'], ['manual', 'Digitar']];
@@ -1087,7 +1122,7 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
     if (m === 'pointbuy') {
       const left27 = 27 - pbSpent(st);
       put(left, h('div', { class: 'a5-attr-box a5-pb-count' }, h('b', {}, 'Compra de pontos'), h('div', { class: 'a5-pb-num' + (left27 < 0 ? ' bad' : '') }, left27 + ' / 27'), h('small', { class: 'muted' }, left27 < 0 ? 'Passou de 27 pontos.' : 'pontos sobrando')));
-      if (st.edicao === '2024') put(left, h('p', { class: 'hint' }, 'Os bônus do antecedente são distribuídos abaixo e não gastam os 27 pontos.'));
+      put(left, h('p', { class: 'hint' }, 'Os bônus ' + (st.edicao === '2024' ? 'do antecedente' : 'da raça') + ' são somados aos atributos sem gastar os 27 pontos.'));
     }
     if (m === 'roll') {
       put(left, h('div', { class: 'a5-attr-box a5-rolls' },
@@ -1103,7 +1138,14 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
       h('summary', {}, h('b', {}, orig.map((c) => c.source).filter((v, i, arr) => arr.indexOf(v) === i).join(', ')), orig.some((c) => !done(c)) ? ic('triangle-alert', 'a5-w') : ic('check', 'a5-ok')),
       (st.edicao === '2024' ? src : spc) && (st.edicao === '2024' ? src : spc).description ? h('p', { class: 'a5-orig-txt' }, String((st.edicao === '2024' ? src : spc).description).split(/\n/)[0].slice(0, 420)) : null,
       orig.map(choiceView)));
-    else put(left, h('div', { class: 'a5-attr-box muted small-text' }, st.edicao === '2024' ? 'Os aumentos de atributo vêm do antecedente: escolha o antecedente para vê-los aqui.' : 'Os aumentos de atributo vêm da espécie: escolha a espécie para vê-los aqui.'));
+    else {
+      const origin = st.edicao === '2024' ? src : spc;
+      const benefits = origin && (st.edicao === '2024' ? backgroundBenefits(origin) : speciesBenefits(origin, st.speciesOpt));
+      const message = origin
+        ? benefits?.ability?.length ? 'Os ajustes fixos da origem já estão somados aos atributos.' : 'A origem escolhida não oferece bônus de atributo para distribuir.'
+        : st.edicao === '2024' ? 'Os aumentos de atributo vêm do antecedente: escolha o antecedente para vê-los aqui.' : 'Os aumentos de atributo vêm da espécie: escolha a espécie para vê-los aqui.';
+      put(left, h('div', { class: 'a5-attr-box muted small-text' }, message));
+    }
     // Cartões
     const cards = h('div', { class: 'a5-cards' }, R.AB.map((k) => abilCard(k, P)));
     put(pane, h('div', { class: 'a5-attr' }, left, cards));
@@ -1216,7 +1258,8 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
         blocks = ASI_BLOCKS;
       }
       const alt = val.alt || 0;
-      const altLabel = (blk) => blk.weighted ? blk.weighted.weights.map((w) => '+' + w).join(' / ') : blk.choose ? (blk.choose.count > 1 ? '+' + (blk.choose.amount || 1) + ' em ' + blk.choose.count : '+' + (blk.choose.amount || 1) + ' em um') : Object.entries(blk.fixed || {}).map(([k, n]) => R.AB_SH[k] + ' +' + n).join(', ');
+      const fixedLabel = (blk) => Object.entries(blk.fixed || {}).map(([k, n]) => R.AB_SH[k] + ' ' + sg(n)).join(', ');
+      const altLabel = (blk) => blk.weighted ? blk.weighted.weights.map((w) => '+' + w).join(' / ') : blk.choose ? (blk.choose.count > 1 ? '+' + (blk.choose.amount || 1) + ' em ' + blk.choose.count : '+' + (blk.choose.amount || 1) + ' em um') : fixedLabel(blk);
       if (blocks.length > 1) put(body, h('div', { class: 'f5-chips' }, blocks.map((blk, i) => h('button', { class: 'chip' + (alt === i ? ' on' : ''), 'data-alt': c.key + '=' + i, onclick: () => set((s) => { s.ch[c.key] = Object.assign({}, s.ch[c.key] || {}, { alt: i, picks: [] }); }) }, altLabel(blk)))));
       const blk = blocks[alt] || {};
       const pk = (val.picks || []);
@@ -1224,7 +1267,7 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
       if (blk.weighted) put(body, h('div', { class: 'f5-grid3' }, blk.weighted.weights.map((w, i) => field('+' + w, sel(pk[i] || '', [{ v: '', label: 'Escolha…' }].concat(abilOpts(blk.weighted.from).filter((o) => o.v === pk[i] || !pk.includes(o.v))), (k) => setPick(i, k), { 'data-f': 'a5-w-' + c.key + i })))));
       if (blk.choose) put(body, h('div', { class: 'f5-chips' }, abilOpts(blk.choose.from).map((o) => h('button', { class: 'chip' + (pk.includes(o.v) ? ' on' : ''), 'data-ab': c.key + '=' + o.v,
         onclick: () => set((s) => { const cur = Object.assign({ alt }, s.ch[c.key] || {}); if (c.type === 'asi') cur.mode = 'asi'; let p = [].concat(cur.picks || []).filter(Boolean); if (p.includes(o.v)) p = p.filter((x) => x !== o.v); else { p.push(o.v); if (p.length > blk.choose.count) p.shift(); } cur.picks = p; s.ch[c.key] = cur; }) }, o.label + ' +' + (blk.choose.amount || 1)))));
-      if (blk.fixed && !blk.choose && !blk.weighted) put(body, h('p', { class: 'hint' }, altLabel(blk)));
+      if (blk.fixed) put(body, h('p', { class: 'hint' }, fixedLabel(blk)));
     } else if (c.type === 'feat' || c.type === 'option' || c.type === 'spell') {
       const tab = c.type === 'feat' ? 'feats' : c.type === 'option' ? 'options' : 'spells';
       const chosen = picks(c.key);

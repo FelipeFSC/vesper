@@ -47,6 +47,8 @@ window.addEventListener('load', () => setTimeout(async () => {
     for (let i = 0; i < 200 && !$('.a5-steps'); i++) await W(50);
     ok($('.a5') && $$('.a5-steps button').length >= 8, 'assistente aberto com as etapas');
     ok($('[data-f="a5-ed"]')?.selectedOptions[0].textContent === '5.5e (2024)', 'rótulo da edição 2024');
+    ok($('.a5-house-rules') && !$('[data-f="a5-bg-free-ability"]').checked && !$('[data-f="a5-bg-free-feat"]').checked && !$('[data-f="a5-sp-free-ability"]'), 'Regras da Casa 5.5e inicialmente desligadas');
+    await click('[data-f="a5-bg-free-ability"]'); await click('[data-f="a5-bg-free-feat"]');
     const legacySources = ['EEPC', 'PSZ', 'PSI', 'PSK', 'PSA', 'PSX', 'PSD'];
     const sourceChoices = () => $$('.a5-list [data-source-filter]').map((input) => input.dataset.sourceFilter);
     const cardSources = () => $$('.a5-item [data-source-chip]').map((chip) => chip.dataset.sourceChip);
@@ -55,6 +57,8 @@ window.addEventListener('load', () => setTimeout(async () => {
         (visible ? 'fontes antigas e cartões presentes: ' : 'fontes antigas e cartões ocultos: ') + codes.join(', '));
     };
     await change($('[data-f="a5-ed"]'), '2014', 'edição 2014');
+    ok($('[data-f="a5-sp-free-ability"]') && !$('[data-f="a5-sp-free-ability"]').checked && !$('[data-f="a5-bg-free-ability"]') && !A5.st.bgFreeFeat && !A5.st.bgFreeAbility, 'Regras da Casa específicas de 5e e limpeza da edição anterior');
+    await click('[data-f="a5-sp-free-ability"]');
     for (const [tab, stepId] of [['species', 'especie'], ['backgrounds', 'antecedente']]) {
       await step(stepId);
       ok(!$('.a5-list > label'), 'sem checkbox externo em ' + stepId);
@@ -65,6 +69,7 @@ window.addEventListener('load', () => setTimeout(async () => {
     }
     await step('regras');
     await change($('[data-f="a5-ed"]'), '2024', 'edição 2024');
+    ok(!A5.st.spFreeAbility && !$('[data-f="a5-bg-free-ability"]').checked && !$('[data-f="a5-bg-free-feat"]').checked, 'trocar para 5.5e limpa a regra racial');
     ok(!$('[data-f="a5-name"]'), 'nome não fica na etapa Regras');
     await change($('[data-f="a5-level"]'), '5');
     await step('classe');
@@ -213,16 +218,32 @@ window.addEventListener('load', () => setTimeout(async () => {
     ok($('.a5-v-banners .a5-item.on[data-id="sage-xphb"]') && A5.st.bgId === 'sage-xphb', 'cartão selecionado e antecedente aplicado');
     await viewArt('backgrounds', 'sage-xphb');
     ok($('.a5-detail details[open]')?.textContent.includes('Texto do antecedente'), 'texto 2024 aberto');
+    ok(!$('[data-f="a5-bg-free-ability"]') && !$('[data-f="a5-bg-free-feat"]'), 'regras da casa não ficam na etapa Antecedente');
+    await step('regras');
     await click('[data-f="a5-bg-free-ability"]', 'atributos livres');
     ok(A5.needs().find((x) => x.key === 'bg:ab')?.blocks[0].weighted.from.length === 6, 'seis atributos liberados');
+    await step('atributos');
+    await change($('[data-f="a5-w-bg:ab0"]'), 'str', '+2 Força livre');
+    await change($('[data-f="a5-w-bg:ab1"]'), 'wis', '+1 Sabedoria livre');
+    const freeBackground = A5.preview().d.abil;
+    ok(freeBackground.str === A5.st.base.str + 2 && freeBackground.wis === A5.st.base.wis + 1, 'atributos livres aplicados separadamente');
+    await step('antecedente');
+    await click('.a5-item[data-id="soldier-xphb"]', 'trocar antecedente com bônus livre');
+    ok(A5.st.bgFreeAbility && !A5.st.ch['bg:ab'], 'trocar antecedente mantém a regra e limpa a distribuição');
+    await click('.a5-item[data-id="sage-xphb"]');
+    await step('regras');
     await click('[data-f="a5-bg-free-ability"]', 'atributos restritos');
     await click('[data-f="a5-bg-free-feat"]', 'talento de Origem livre');
+    await step('antecedente');
     ok((A5.warnings().antecedente || []).some((x) => /Talento de Origem/.test(x)), 'aviso de talento livre pendente');
     await click('[data-bg-feat="0"]', 'escolher Origem'); await pickModal('alert', 'alert-xphb');
     ok(A5.preview().d.talentos.some((t) => t.ref === 'alert-xphb'), 'talento livre na prévia');
+    await click('.a5-item[data-id="soldier-xphb"]', 'trocar antecedente com talento livre');
+    ok(A5.st.bgFreeFeat && !A5.st.ch['bgft:0'] && $('[data-bg-feat="0"]'), 'troca mantém a regra de talento e limpa a escolha');
+    await click('.a5-item[data-id="sage-xphb"]');
     await click('[data-bg-feat="0"]', 'trocar Origem'); await pickModal('magic initiate', 'magic-initiate-xphb');
     ok(A5.needs().some((x) => x.key === 'ft:bgft:0:sg' && x.type === 'group'), 'Magic Initiate livre permite escolher a lista');
-    await click('[data-f="a5-bg-free-feat"]', 'restaurar talento do antecedente');
+    await step('regras'); await click('[data-f="a5-bg-free-feat"]', 'restaurar talento do antecedente');
     ok(A5.preview().d.talentos.some((t) => t.ref === 'magic-initiate-xphb'), 'talento padrão restaurado');
     // Atributos: conjunto padrão + origem (+2 Int, +1 Con)
     await step('atributos');
@@ -412,6 +433,12 @@ window.addEventListener('load', () => setTimeout(async () => {
     await change($('[data-f="a5-pb-str"]'), '15', 'For 15'); await change($('[data-f="a5-pb-con"]'), '14', 'Con 14'); await change($('[data-f="a5-pb-dex"]'), '13', 'Des 13');
     P = A5.preview();
     ok(A5.st.base.str === 15 && A5.st.base.con === 14 && P.d.abil.con === 16 && P.d.abil.wis === 9, 'compra de pontos e anão da colina (+2 Con, +1 Sab): ' + JSON.stringify(P.d.abil));
+    await step('regras'); await click('[data-f="a5-sp-free-ability"]', 'bônus raciais livres');
+    await step('atributos');
+    await change($('[data-f="a5-w-sp:ab0"]'), 'con', '+2 Con');
+    await change($('[data-f="a5-w-sp:ab1"]'), 'str', '+1 For');
+    P = A5.preview();
+    ok(P.d.abil.con === 16 && P.d.abil.str === 16 && P.d.abil.wis === 8 && A5.st.base.str === 15, 'redistribuição livre do anão sem duplicar bônus nem gastar pontos');
     log.push('compra: ' + JSON.stringify(A5.st.base) + ' · avisos atributos ' + JSON.stringify(A5.warnings().atributos || []));
     await step('escolhas');
     log.push('escolhas do Fighter 4: ' + A5.needs().map((x) => x.key + '(' + x.type + ')').join(', '));
@@ -441,6 +468,7 @@ window.addEventListener('load', () => setTimeout(async () => {
     d = a.dnd5e; c = App.Regras5e.calc(a);
     ok(!a.art && !a.img, 'Torvin sem imagens');
     ok(d.edicao === '2014' && d.classes[0].name === 'Fighter' && d.especie.option === 'Hill', 'Torvin 2014');
+    ok(d.abil.str === 16 && d.abil.con === 16 && d.abil.wis === 8, 'bônus raciais livres persistidos na ficha');
     ok($$('.f5 .badge').some((badge) => badge.textContent === '5e (2014)'), 'rótulo 2014 na ficha');
     ok(d.hp.perLevel === 3, 'PV extra por nível: Dwarven Toughness 1 + Tough 2 = 3 (' + d.hp.perLevel + ')');
     ok(c.hpMax === 10 + 3 + 3 * (6 + 3) + 3 * 4, 'PV 52 (Con 16): ' + c.hpMax);

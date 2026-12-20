@@ -133,6 +133,94 @@ try {
       assert.ok(await desc.locator('tbody tr').count() >= 3);
       assert.match(await desc.locator('tbody').textContent(), /6d12 psychic damage/);
     });
+  } else if (params.includes('--house-rules')) {
+    await checkPage('ficha.html', async (page) => {
+      await page.waitForFunction(() => window.App?.Ficha?.ready);
+      await page.evaluate(() => App.Assist5e.open({}));
+      const rules = page.locator('.a5-house-rules');
+      await rules.waitFor();
+      assert.deepEqual(await rules.locator('label').allTextContents(), [
+        'Escolha de pontos atributos livres para os bônus do antecedente',
+        'Escolha de talento de origem livre para o antecedente',
+      ]);
+      const edition = page.locator('[data-f="a5-ed"]');
+      await edition.selectOption('2014');
+      assert.deepEqual(await rules.locator('label').allTextContents(), ['Escolha de pontos de atributos livres para os bônus da raça']);
+      const free = rules.locator('[data-f="a5-sp-free-ability"]');
+      assert.equal(await free.isChecked(), false);
+      await free.check();
+      const step = (name) => page.locator(`[data-step="${name}"]`).click();
+      const species = async (id, option) => {
+        await step('especie');
+        await page.locator(`.a5-item[data-id="${id}"]`).click();
+        if (option) await page.locator('[data-f="a5-spopt"]').selectOption(option);
+        await step('atributos');
+      };
+      const distribution = (index) => page.locator(`[data-f="a5-w-sp:ab${index}"]`);
+      const bonuses = () => page.evaluate(() => {
+        const { Assist5e } = App;
+        const { d } = Assist5e.preview();
+        return Object.fromEntries(Object.entries(d.abil).map(([key, value]) => [key, value - Assist5e.st.base[key]]));
+      });
+      const expected = (bonus) => ({ str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0, ...bonus });
+      await species('dwarf-phb', 'Mountain');
+      assert.equal(await distribution(0).count(), 1);
+      assert.equal(await distribution(1).count(), 1);
+      await distribution(0).selectOption('int');
+      assert.equal(await distribution(1).locator('option[value="int"]').count(), 0);
+      await distribution(1).selectOption('cha');
+      assert.deepEqual(await bonuses(), expected({ int: 2, cha: 2 }));
+      await step('especie');
+      await page.locator('[data-f="a5-spopt"]').selectOption('Hill');
+      await step('atributos');
+      assert.equal(await distribution(0).inputValue(), '');
+      assert.deepEqual(await bonuses(), expected({}));
+      await distribution(0).selectOption('dex');
+      await distribution(1).selectOption('str');
+      assert.deepEqual(await bonuses(), expected({ dex: 2, str: 1 }));
+      await step('regras'); await free.uncheck(); await step('atributos');
+      assert.equal(await distribution(0).count(), 0);
+      assert.deepEqual(await bonuses(), expected({ con: 2, wis: 1 }));
+      await step('regras'); await free.check();
+      await step('atributos');
+      assert.equal(await distribution(0).inputValue(), '');
+      assert.deepEqual(await bonuses(), expected({}));
+      await species('half-elf-base-phb');
+      assert.equal(await distribution(2).count(), 1);
+      await distribution(0).selectOption('str');
+      await distribution(1).selectOption('con');
+      await distribution(2).selectOption('int');
+      assert.deepEqual(await bonuses(), expected({ str: 2, con: 1, int: 1 }));
+      await species('kobold-dmg');
+      assert.deepEqual(await bonuses(), expected({ str: -4 }));
+      await distribution(0).selectOption('wis');
+      assert.deepEqual(await bonuses(), expected({ str: -4, wis: 2 }));
+      await distribution(0).selectOption('str');
+      assert.deepEqual(await bonuses(), expected({ str: -2 }));
+      await species('human-ixalan-psx');
+      assert.equal(await distribution(0).count(), 0);
+      assert.deepEqual(await bonuses(), { str: 1, dex: 1, con: 1, int: 1, wis: 1, cha: 1 });
+      await species('custom-lineage-tce');
+      await distribution(0).selectOption('wis');
+      assert.deepEqual(await bonuses(), expected({ wis: 2 }));
+      await species('aasimar-mpmm');
+      await page.locator('[data-alt="sp:ab=1"]').click();
+      await distribution(0).selectOption('str');
+      await distribution(1).selectOption('con');
+      await distribution(2).selectOption('cha');
+      assert.deepEqual(await bonuses(), expected({ str: 1, con: 1, cha: 1 }));
+      await page.locator('[data-alt="sp:ab=0"]').click();
+      assert.deepEqual(await bonuses(), expected({}));
+      await step('regras');
+      assert.equal(await free.isChecked(), true);
+      await edition.selectOption('2024');
+      assert.equal(await free.count(), 0);
+      assert.equal(await rules.locator('[data-f="a5-bg-free-ability"]').isChecked(), false);
+      assert.equal(await rules.locator('[data-f="a5-bg-free-feat"]').isChecked(), false);
+      await page.setViewportSize({ width: 390, height: 667 });
+      assert.equal(await rules.evaluate((el) => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth), true);
+      await page.evaluate(() => App.Assist5e.close());
+    });
   } else if (params.includes('--source-edition')) {
     await checkPage('ficha.html', async (page) => {
       await page.waitForFunction(() => window.App?.Ficha?.ready);
