@@ -76,6 +76,19 @@ import { itemVisibility } from '../src/domain/publications.mjs';
   };
   D.editionName = (edition) => edition === '2014' ? '5e (2014)' : edition === '2024' ? '5.5e (2024)' : edition || '';
   D.editionShort = (edition) => edition === '2014' ? '5e' : edition === '2024' ? '5.5e' : edition || '';
+  // Alguns registros antigos não têm edição mecânica definida. Nesses casos,
+  // usamos a edição da publicação; conteúdo sem edição conhecida continua livre.
+  D.recordEdition = (record) => {
+    const edition = String(record?.edition || '').trim();
+    if (edition) return edition;
+    const publication = App.Fontes.registry.lookup(record?.source);
+    return publication?.edition === '5.5e' ? '2024' : publication?.edition === '5e' ? '2014' : '';
+  };
+  D.matchesEdition = (record, edition) => {
+    const actual = D.recordEdition(record);
+    return !edition || !actual || actual === edition;
+  };
+  D.recordEditionName = (record) => D.editionName(D.recordEdition(record));
   // Filtro reutilizado nas listas do assistente e nos seletores da ficha.
   D.sourceControl = App.Fontes.sourceControl;
 

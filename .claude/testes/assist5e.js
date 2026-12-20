@@ -47,12 +47,21 @@ window.addEventListener('load', () => setTimeout(async () => {
     for (let i = 0; i < 200 && !$('.a5-steps'); i++) await W(50);
     ok($('.a5') && $$('.a5-steps button').length >= 8, 'assistente aberto com as etapas');
     ok($('[data-f="a5-ed"]')?.selectedOptions[0].textContent === '5.5e (2024)', 'rótulo da edição 2024');
+    const legacySources = ['EEPC', 'PSZ', 'PSI', 'PSK', 'PSA', 'PSX', 'PSD'];
+    const sourceChoices = () => $$('.a5-list [data-source-filter]').map((input) => input.dataset.sourceFilter);
+    const cardSources = () => $$('.a5-item [data-source-chip]').map((chip) => chip.dataset.sourceChip);
+    const checkLegacySources = (codes, visible) => {
+      ok(codes.every((code) => sourceChoices().includes(code) === visible && cardSources().includes(code) === visible),
+        (visible ? 'fontes antigas e cartões presentes: ' : 'fontes antigas e cartões ocultos: ') + codes.join(', '));
+    };
     await change($('[data-f="a5-ed"]'), '2014', 'edição 2014');
     for (const [tab, stepId] of [['species', 'especie'], ['backgrounds', 'antecedente']]) {
       await step(stepId);
       ok(!$('.a5-list > label'), 'sem checkbox externo em ' + stepId);
       await click('.a5-search-row .f5-source-filter > button', 'Fonte em ' + stepId);
       ok($(`[data-edition-filter="${tab}"]`)?.textContent.includes('Só da edição 5e (2014)'), 'edição 2014 dentro de Fonte em ' + stepId);
+      checkLegacySources(tab === 'species' ? legacySources : ['PSA', 'PSI'], true);
+      ok(!sourceChoices().includes('XPHB') && !cardSources().includes('XPHB'), 'edição 2014 exclui PHB 2024 em ' + stepId);
     }
     await step('regras');
     await change($('[data-f="a5-ed"]'), '2024', 'edição 2024');
@@ -140,10 +149,14 @@ window.addEventListener('load', () => setTimeout(async () => {
     ok($('.a5-v-banners'), 'espécies em cartões com arte ao fundo');
     await click('.a5-search-row .f5-source-filter > button', 'Fonte em Espécie');
     ok($('[data-edition-filter="species"]')?.textContent.includes('Só da edição 5.5e (2024)'), 'edição 2024 dentro de Fonte em Espécie');
+    checkLegacySources(legacySources, false);
     await click('[data-edition-filter="species"] input', 'mostrar espécies das duas edições');
+    checkLegacySources(legacySources, true);
+    ok($('.a5-item[data-id="aarakocra-eepc"] small')?.textContent.includes('5e (2014)'), 'edição inferida exibida no cartão de Aarakocra do EEPC');
     ok($('.a5-item[data-id="elf-phb"]'), 'espécie de 2014 aparece ao mostrar as duas edições');
     ok($('.a5-item[data-id="aarakocra-dmg"] .a5-rcard-art.none') && !$('.a5-item[data-id="aarakocra-dmg"] .image-loading'), 'espécie sem imagem mostra o ícone padrão');
     await click('[data-edition-filter="species"] input', 'voltar às espécies de 2024');
+    checkLegacySources(legacySources, false);
     ok(!$('.a5-item[data-id="elf-phb"]') && $('.a5-item[data-id="elf-xphb"]'), 'lista de espécies volta a 2024');
     const spSourcesBefore = JSON.stringify(A5.sourceFilters?.species || null);
     const spXphb = $('.a5-search-row [data-source-filter="XPHB"]')?.closest('label');
@@ -179,10 +192,13 @@ window.addEventListener('load', () => setTimeout(async () => {
     ok(failedBg?.classList.contains('none') && !failedBg.querySelector('.image-loading') && getComputedStyle(failedBg.querySelector('.a5-art-ico')).display !== 'none', 'antecedente com falha mostra o ícone e encerra o carregamento');
     await click('.a5-search-row .f5-source-filter > button', 'Fonte em Antecedente');
     ok($('[data-edition-filter="backgrounds"]')?.textContent.includes('Só da edição 5.5e (2024)'), 'edição 2024 dentro de Fonte em Antecedente');
+    checkLegacySources(['PSA', 'PSI'], false);
     await click('[data-edition-filter="backgrounds"] input', 'mostrar antecedentes das duas edições');
+    checkLegacySources(['PSA', 'PSI'], true);
     ok($('.a5-item[data-id="sage-phb"]'), 'antecedente de 2014 aparece ao mostrar as duas edições');
     ok($('.a5-item[data-id="sage-phb"] .a5-rcard-art.none') && !$('.a5-item[data-id="sage-phb"] .image-loading'), 'antecedente sem imagem mostra o ícone sem carregar');
     await click('[data-edition-filter="backgrounds"] input', 'voltar aos antecedentes de 2024');
+    checkLegacySources(['PSA', 'PSI'], false);
     ok(!$('.a5-item[data-id="sage-phb"]') && $('.a5-item[data-id="sage-xphb"]'), 'lista de antecedentes volta a 2024');
     const bgSearch = $('.a5-list input[data-f="a5-q-backgrounds"]');
     bgSearch.value = 'Sage'; bgSearch.dispatchEvent(new Event('input'));

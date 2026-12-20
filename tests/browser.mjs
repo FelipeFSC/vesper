@@ -133,6 +133,66 @@ try {
       assert.ok(await desc.locator('tbody tr').count() >= 3);
       assert.match(await desc.locator('tbody').textContent(), /6d12 psychic damage/);
     });
+  } else if (params.includes('--source-edition')) {
+    await checkPage('ficha.html', async (page) => {
+      await page.waitForFunction(() => window.App?.Ficha?.ready);
+      const legacy = ['EEPC', 'PSZ', 'PSI', 'PSK', 'PSA', 'PSX', 'PSD'];
+      await page.evaluate((codes) => App.Fontes.setSelection(['XPHB', ...codes]), legacy);
+      const editions = await page.evaluate(async () => {
+        const D = App.Dados5e;
+        const species = await D.get('species', 'aarakocra-eepc');
+        return {
+          original: species.edition,
+          inferred: D.recordEdition(species),
+          alias: D.recordEdition({ source: 'PS-A' }),
+          newPublication: D.recordEdition({ source: 'XPHB' }),
+          explicit: D.recordEdition({ source: 'PSA', edition: '2024' }),
+          neutral: ['2014', '2024'].every((edition) => D.matchesEdition({ source: 'custom' }, edition)),
+        };
+      });
+      assert.deepEqual(editions, { original: '', inferred: '2014', alias: '2014', newPublication: '2024', explicit: '2024', neutral: true });
+      const pick = async (tab, edition) => {
+        await page.evaluate(([tab, edition]) => App.Ficha5e.pick(tab, { edition }, () => {}), [tab, edition]);
+        const modal = page.locator('.f5-pick');
+        await modal.locator('.f5-pick-item').first().waitFor();
+        await modal.locator('.f5-source-filter > button').click();
+        return modal;
+      };
+      const assertSources = async (modal, codes, visible) => {
+        for (const code of codes) {
+          assert.equal(await modal.locator(`[data-source-filter="${code}"]`).count(), visible ? 1 : 0, code);
+          assert.equal(await modal.locator(`.f5-pick-item [data-source-chip="${code}"]`).count() > 0, visible, code);
+        }
+      };
+      for (const [tab, codes] of [['species', legacy], ['backgrounds', ['PSA', 'PSI']], ['feats', ['PSK', 'PSX']]]) {
+        const modal = await pick(tab, '2024');
+        await assertSources(modal, codes, false);
+        const filter = modal.locator('.f5-pick-opts input[type="checkbox"]');
+        const toggleMenu = () => modal.locator('.f5-source-filter > button').click();
+        await toggleMenu();
+        await filter.uncheck();
+        await toggleMenu();
+        await assertSources(modal, codes, true);
+        await toggleMenu();
+        await filter.check();
+        await toggleMenu();
+        await assertSources(modal, codes, false);
+        await modal.locator('.win-head button').click();
+        const old = await pick(tab, '2014');
+        await assertSources(old, codes, true);
+        await assertSources(old, ['XPHB'], false);
+        await old.locator('.win-head button').click();
+      }
+      const feats = await pick('feats', '2014');
+      await feats.locator('[data-source-filter="PSK"]').uncheck();
+      assert.equal(await feats.locator('.f5-pick-item [data-source-chip="PSK"]').count(), 0);
+      await feats.locator('.f5-source-reset').first().click();
+      await assertSources(feats, ['PSK'], true);
+      await page.evaluate(() => App.Fontes.setSelection(['XPHB', 'PSK']));
+      await assertSources(feats, ['PSK'], true);
+      await assertSources(feats, ['PSX'], false);
+      await feats.locator('.win-head button').click();
+    });
   } else if (params.includes('--sources')) {
     await checkPage('index.html', async (page) => {
       await page.locator('[data-sub="mn-settings"]').click();

@@ -118,3 +118,4 @@ A partir da versão 1.0, **cada tarefa começa com um plano** nesta pasta. O usu
 | 92 | [Classificação e seleção de fontes de conteúdo](92-fontes-de-conteudo.md) | Concluído |
 | 93 | [Chips de fontes de publicação](93-chips-de-fontes.md) | Concluído (com correção das seleções) |
 | 94 | [Formatação das descrições](94-formatacao-das-descricoes.md) | Concluído |
+| 95 | [Correção do filtro de edição das fontes](95-filtro-edicao-das-fontes.md) | Concluído |

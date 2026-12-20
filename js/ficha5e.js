@@ -104,7 +104,7 @@ import InventoryItems from '../src/ui/InventoryItems.svelte';
     const row = (label, value, target = rows) => { if (value != null && value !== '') target.push(h('span', {}, h('small', { class: spellBookLabelColors[label] ? 'f5-book-' + spellBookLabelColors[label] : '' }, label), String(value))); };
     row('Nível', s.level === 0 ? 'Truque' : s.level != null ? s.level + 'º nível' : '');
     row('Escola', s.school);
-    row('Edição', App.Dados5e.editionName(s.edition));
+    row('Edição', App.Dados5e.recordEditionName(s));
     row('Conjuração', time);
     row('Alcance', range);
     row('Área', area);
@@ -179,14 +179,14 @@ import InventoryItems from '../src/ui/InventoryItems.svelte';
 
   // ---------- Escolher de um cadastro ----------
   const SUB = {
-    classes: (r) => [editionName(r.edition), 'd' + r.hd].filter(Boolean).join(' · '),
-    subclasses: (r) => [r.className, editionName(r.edition)].filter(Boolean).join(' · '),
-    species: (r) => editionName(r.edition),
-    backgrounds: (r) => editionName(r.edition),
-    feats: (r) => [r.category, editionName(r.edition)].filter(Boolean).join(' · '),
-    spells: (r) => [r.level ? r.level + 'º nível' : 'Truque', r.school, (r.classes || []).join(', '), editionName(r.edition)].filter(Boolean).join(' · '),
-    items: (r) => [r.category, r.rarity && r.rarity !== 'None' ? r.rarity : '', r.weapon && r.weapon.damage ? r.weapon.damage.dice + ' ' + r.weapon.damage.type : '', r.armor ? 'CA ' + r.armor.ac : '', editionName(r.edition)].filter(Boolean).join(' · '),
-    attacks: (r) => [ATK_TYPES[r.type] || r.type, editionName(r.edition)].filter(Boolean).join(' · '),
+    classes: (r) => [App.Dados5e.recordEditionName(r), 'd' + r.hd].filter(Boolean).join(' · '),
+    subclasses: (r) => [r.className, App.Dados5e.recordEditionName(r)].filter(Boolean).join(' · '),
+    species: App.Dados5e.recordEditionName,
+    backgrounds: App.Dados5e.recordEditionName,
+    feats: (r) => [r.category, App.Dados5e.recordEditionName(r)].filter(Boolean).join(' · '),
+    spells: (r) => [r.level ? r.level + 'º nível' : 'Truque', r.school, (r.classes || []).join(', '), App.Dados5e.recordEditionName(r)].filter(Boolean).join(' · '),
+    items: (r) => [r.category, r.rarity && r.rarity !== 'None' ? r.rarity : '', r.weapon && r.weapon.damage ? r.weapon.damage.dice + ' ' + r.weapon.damage.type : '', r.armor ? 'CA ' + r.armor.ac : '', App.Dados5e.recordEditionName(r)].filter(Boolean).join(' · '),
+    attacks: (r) => [ATK_TYPES[r.type] || r.type, App.Dados5e.recordEditionName(r)].filter(Boolean).join(' · '),
   };
   const TITLES = { classes: 'Escolher a classe', subclasses: 'Escolher a subclasse', species: 'Escolher a espécie', backgrounds: 'Escolher o antecedente', feats: 'Adicionar talento', spells: 'Adicionar magia', items: 'Adicionar item', attacks: 'Adicionar ataque' };
   F5.pick = function (tab, opts, onPick) {
@@ -195,7 +195,7 @@ import InventoryItems from '../src/ui/InventoryItems.svelte';
     const close = () => { off(); F5.closeSpellBook(); back.remove(); };
     const list = h('div', { class: 'f5-pick-list' }, h('p', { class: 'muted' }, 'Abrindo o cadastro…'));
     let q = '', all = [], edOnly = !!opts.edition, extra = opts.extraOn !== false;
-    const candidates = () => App.Dados5e.visible(tab).filter((r) => (!edOnly || !r.edition || r.edition === opts.edition) && (!opts.filter || opts.filter(r)) && (!opts.extra || !extra || opts.extra.test(r)));
+    const candidates = () => App.Dados5e.visible(tab).filter((r) => (!edOnly || App.Dados5e.matchesEdition(r, opts.edition)) && (!opts.filter || opts.filter(r)) && (!opts.extra || !extra || opts.extra.test(r)));
     const sources = App.Dados5e.sourceControl(candidates, null, () => fill());
     const off = App.Fontes.subscribe(() => { sources.refresh(); fill(); });
     const fill = () => {
@@ -207,9 +207,9 @@ import InventoryItems from '../src/ui/InventoryItems.svelte';
       L.sort((x, y) => x.name.localeCompare(y.name));
       if (!L.length) { list.append(h('p', { class: 'empty' }, all.length ? 'Nada encontrado.' : 'Cadastro vazio.')); return; }
       for (const r of L.slice(0, 200)) {
-        const duplicate = tab === 'subclasses' && all.some((other) => other !== r && other.classId === r.classId && other.name === r.name && other.edition !== r.edition);
+        const duplicate = tab === 'subclasses' && all.some((other) => other !== r && other.classId === r.classId && other.name === r.name && App.Dados5e.recordEdition(other) !== App.Dados5e.recordEdition(r));
         const item = h('button', { class: 'f5-pick-item', 'data-id': r.id, onclick: () => { close(); onPick(r); } },
-          h('b', {}, r.name + (duplicate ? ' (' + App.Dados5e.editionShort(r.edition) + ')' : '')), h('small', { class: 'source-meta' }, SUB[tab]?.(r), sourceChip(r.source, { nested: true }) || (r.source === 'custom' ? 'Criado por você' : null)));
+          h('b', {}, r.name + (duplicate ? ' (' + App.Dados5e.editionShort(App.Dados5e.recordEdition(r)) + ')' : '')), h('small', { class: 'source-meta' }, SUB[tab]?.(r), sourceChip(r.source, { nested: true }) || (r.source === 'custom' ? 'Criado por você' : null)));
         list.append(tab === 'spells' ? h('div', { class: 'f5-pick-spell' }, item, F5.spellBookButton(r)) : item);
       }
       if (L.length > 200) list.append(h('p', { class: 'hint' }, 'Mostrando 200 de ' + L.length + '. Digite mais para filtrar.'));
