@@ -554,8 +554,7 @@ import { itemVisibility } from '../src/domain/publications.mjs';
     summary: (r) => [(r.types || []).map(typeLabel).join(' / '), (r.prerequisites || []).length ? 'Prereq: ' + prereqTxt(r.prerequisites) : '', r.cost ? costLine(r.cost) : ''].filter(Boolean).join(' · '),
     form: optionForm,
   };
-  const CASTER = { '': 'Não conjura', full: 'Completo', '1/2': 'Meio', '1/3': 'Terço', artificer: 'Meio (arredonda para cima)', pact: 'Pacto' };
-  const CASTER_SUM = { full: 'conjurador completo', '1/2': 'meio conjurador', artificer: 'meio conjurador', '1/3': 'um terço conjurador', pact: 'magia de pacto' };
+  const CASTER = App.Regras5e.CASTER_LABELS;
   const CAST_MODE = { prepared: 'Prepara magias', known: 'Magias conhecidas', spellbook: 'Livro de magias' };
   const primTxt = (p) => (p || []).map((alt) => alt.map((a) => ABIL[a] || a).join(' + ')).join(' or ');
   TABS.classes = {
@@ -583,7 +582,7 @@ import { itemVisibility } from '../src/domain/publications.mjs';
       if (fl.source && r.source !== fl.source) return false;
       return true;
     },
-    summary: (r) => ['d' + r.hd, primTxt(r.primary), r.spellcasting ? CASTER_SUM[r.spellcasting.progression] || 'conjurador' : '', r.subclassTitle ? r.subclassTitle + ' ' + (r.subclassLevels || [])[0] : ''].filter(Boolean).join(' · '),
+    summary: (r) => ['d' + r.hd, primTxt(r.primary), r.spellcasting ? CASTER[r.spellcasting.progression] || 'Conjurador' : '', r.subclassTitle ? r.subclassTitle + ' ' + (r.subclassLevels || [])[0] : ''].filter(Boolean).join(' · '),
     form: classForm,
   };
   const classEd = (r) => (['XPHB', 'EFA'].includes(r.classSource) ? '2024' : '2014');
@@ -1859,7 +1858,7 @@ import { itemVisibility } from '../src/domain/publications.mjs';
     const out = [chip('shield', 'Classe', r.className + ' (' + classEd(r) + ')')];
     out.push(chip('star', 'Características', (r.features || []).map((x) => x.name + ' ' + x.level).join(', ') || '—'));
     if (r.spells) out.push(chip('sparkles', 'Magias', benefitsTxt({ spells: r.spells }).replace(/^spells:? ?/, '')));
-    if (r.spellcasting) out.push(chip('sparkles', 'Conjuração', (ABIL[r.spellcasting.ability] || r.spellcasting.ability) + ' · ' + (CASTER[r.spellcasting.progression] || r.spellcasting.progression), 'gold'));
+    if (r.spellcasting) out.push(chip('sparkles', 'Conjuração', (ABIL[r.spellcasting.ability] || r.spellcasting.ability) + ' · ' + (CASTER[r.spellcasting.progression] || 'Conjurador'), 'gold'));
     for (const o of r.optionProgression || []) out.push(chip('layers', o.name || typeLabel(String(o.type).split(',')[0]), 'nível ' + (o.byLevel.findIndex((n) => n > 0) + 1) + ': ' + o.byLevel.find((n) => n > 0) + ' → 20: ' + o.byLevel[19]));
     return out;
   }
@@ -1906,7 +1905,7 @@ import { itemVisibility } from '../src/domain/publications.mjs';
   const cellTxt = (v) => (v && typeof v === 'object' && v.speed != null ? (v.speed ? '+' : '') + dist(v.speed) : String(v ?? ''));
   function classPreview(r) {
     const out = [chip('heart-pulse', 'Dado de vida', 'd' + r.hd), chip('arrow-up', 'Atributo principal', primTxt(r.primary) || '—', 'gold'), chip('shield', 'Resistências', (r.saves || []).map((a) => ABIL[a]).join(', ') || '—')];
-    if (r.spellcasting) out.push(chip('sparkles', 'Conjuração', (ABIL[r.spellcasting.ability] || r.spellcasting.ability) + ' · ' + CASTER[r.spellcasting.progression] + ' · ' + CAST_MODE[r.spellcasting.mode]));
+    if (r.spellcasting) out.push(chip('sparkles', 'Conjuração', (ABIL[r.spellcasting.ability] || r.spellcasting.ability) + ' · ' + (CASTER[r.spellcasting.progression] || 'Conjurador') + ' · ' + CAST_MODE[r.spellcasting.mode]));
     if (r.subclassTitle) out.push(chip('layers', 'Subclasse', r.subclassTitle + ' (níveis ' + (r.subclassLevels || []).join(', ') + ')'));
     const pr = (r.proficiencies || []).map((p) => (PROF_KINDS[p.kind] || p.kind) + ': ' + blockTxt(p));
     if (pr.length) out.push(chip('check', 'Proficiências', pr.join(' · ')));

@@ -62,7 +62,7 @@ Os valores abaixo são exemplos de estilos existentes, e representam o padrão u
 | Tabelas nas descrições | Inter | 13 px | 400 (corpo), 600 (cabeçalho) | `.description-table` |
 | Legendas de tabelas nas descrições | EB Garamond | 16 px | 600 | `.description-table caption` |
 
-As descrições compartilham altura de linha de 1,85 e espaçamento de 18 px entre parágrafos. As tabelas usam cabeçalhos e legendas dourados, linhas alternadas e rolagem horizontal própria. Medidas reconhecidas aparecem em dourado e sublinhadas, com tooltip de equivalências.
+As descrições compartilham altura de linha de 1,85 e espaçamento de 18 px entre parágrafos. As tabelas usam cabeçalhos e legendas dourados, linhas alternadas e rolagem horizontal própria. Medidas reconhecidas aparecem em branco e sublinhadas, com tooltip de equivalências.
 
 A tipografia dos títulos de seção de classe e subclasse no assistente utiliza 600 em EB Garamond, caixa alta e `letter-spacing: .14em`. Os títulos individuais das características utilizam Inter de 13 px em negrito e apresentam o nível antes do nome da característica, como `Nível 3: Artillerist`. Os títulos de características de espécie, antecedente e talento também utilizam negrito. Os nomes nos cartões de subclasse utilizam a caixa do texto original, apresentam peso 600 e ficam em branco sobre o degradê da ilustração.
 

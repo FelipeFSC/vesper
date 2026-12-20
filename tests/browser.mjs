@@ -99,6 +99,7 @@ try {
       const table = description.locator('.description-table');
       assert.equal(await table.evaluate((el) => el.scrollWidth > el.clientWidth && el.getBoundingClientRect().right <= innerWidth), true);
       const measure = description.locator('.description-measurement').first();
+      assert.deepEqual(await measure.evaluate((el) => { const style = getComputedStyle(el); return [style.color, style.textDecorationLine]; }), ['rgb(255, 255, 255)', 'underline']);
       await measure.scrollIntoViewIfNeeded();
       await measure.hover();
       const tooltip = page.locator('#description-measurement-tooltip');
@@ -132,6 +133,57 @@ try {
       assert.equal(await desc.locator('caption').textContent(), 'Reality Break Effects');
       assert.ok(await desc.locator('tbody tr').count() >= 3);
       assert.match(await desc.locator('tbody').textContent(), /6d12 psychic damage/);
+    });
+  } else if (params.includes('--casting-labels')) {
+    const halfUp = 'Meio conjurador, arredondado para cima';
+    await checkPage('ficha.html', async (page) => {
+      await page.waitForFunction(() => window.App?.Ficha?.ready);
+      await page.evaluate(async () => {
+        App.Fontes.setSelection(['PHB', 'XPHB', 'TCE', 'EFA', 'AU']);
+        await App.Assist5e.open({});
+      });
+      const chooseClass = async (id, edition) => {
+        await page.evaluate(([id, edition]) => App.Assist5e.set((s) => {
+          s.edicao = edition; s.level = 3; s.tab = 'classe'; s.classId = id; s.subId = null;
+        }), [id, edition]);
+      };
+      const classBanner = page.locator('[data-hero="classes"]');
+      const subBanner = page.locator('[data-hero="subclasses"]');
+      for (const [id, edition, label] of [
+        ['wizard-phb', '2014', 'Conjurador completo'], ['paladin-phb', '2014', 'Meio conjurador'],
+        ['ranger-phb', '2014', 'Meio conjurador'], ['paladin-xphb', '2024', halfUp],
+        ['ranger-xphb', '2024', halfUp], ['artificer-tce', '2014', halfUp], ['warlock-xphb', '2024', 'Magia de pacto'],
+      ]) {
+        await chooseClass(id, edition);
+        assert.ok((await classBanner.locator('.f5-kv').textContent()).endsWith(label), id);
+      }
+      for (const width of [1280, 390]) {
+        await page.setViewportSize({ width, height: 800 });
+        for (const [id, edition, sub] of [
+          ['fighter-phb', '2014', 'fighter-phb--eldritch-knight-phb'],
+          ['fighter-xphb', '2024', 'fighter-xphb--eldritch-knight-xphb'],
+          ['rogue-phb', '2014', 'rogue-phb--arcane-trickster-phb'],
+          ['rogue-xphb', '2024', 'rogue-xphb--arcane-trickster-xphb'],
+          ['monk-xphb', '2024', 'monk-xphb--mystic-arts-au'],
+        ]) {
+          await chooseClass(id, edition);
+          await page.locator(`[data-sub="${sub}"]`).click();
+          assert.match(await subBanner.locator('.f5-kv').textContent(), /Um terço conjurador$/);
+          assert.equal(await subBanner.evaluate((el) => el.scrollWidth <= el.clientWidth), true);
+        }
+        await chooseClass('paladin-xphb', '2024');
+        assert.equal(await classBanner.evaluate((el) => el.scrollWidth <= el.clientWidth), true);
+      }
+      await chooseClass('fighter-xphb', '2024');
+      await page.locator('[data-sub="fighter-xphb--champion-xphb"]').click();
+      assert.equal(await subBanner.locator('.f5-kv').count(), 0);
+    }, undefined, true);
+    await checkPage('cadastros.html', async (page) => {
+      await page.waitForFunction(() => window.App?.Cadastros?.loaded);
+      await page.evaluate(() => App.Cadastros.select('paladin-xphb', 'classes'));
+      assert.ok((await page.locator('body').textContent()).includes(halfUp));
+      await page.evaluate(() => App.Cadastros.select('fighter-xphb--eldritch-knight-xphb', 'subclasses'));
+      assert.ok((await page.locator('body').textContent()).includes('Um terço conjurador'));
     });
   } else if (params.includes('--origin-grid')) {
     await checkPage('ficha.html', async (page) => {

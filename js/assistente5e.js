@@ -798,6 +798,11 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
     el.append(h('div', { class: 'a5-hero-ico' }, ic(KIND_ICON[kind] || 'image')), put(h('div', { class: 'a5-hero-txt' }), title, meta));
     return el;
   }
+  function castingMeta(record) {
+    const casting = record.spellcasting;
+    if (!casting) return null;
+    return h('span', {}, h('small', {}, 'Conjuração'), [R.AB_PT[casting.ability], R.CASTER_LABELS[casting.progression] || 'Conjurador'].filter(Boolean).join(' · '));
+  }
   // O que foi escolhido, embaixo do nome de cada etapa
   function stepDetail(id) {
     const st = A5.st;
@@ -982,7 +987,7 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
       const subAt = (cls.subclassLevels || [])[0];
       put(right, hero('classes', cls, h('h3', { class: 'a5-title' }, cls.name, h('small', { class: 'muted source-meta' }, D5.recordEditionName(cls), sourceChip(cls.source, { detail: true }))),
         h('div', { class: 'f5-kv' }, h('span', {}, h('small', { class: 'a5-hit-die' }, 'Dado de vida'), 'd' + cls.hd), h('span', {}, h('small', { class: 'a5-saves' }, 'Salvaguardas'), (cls.saves || []).map((k) => R.AB_PT[k]).join(', ')),
-          cls.spellcasting ? h('span', {}, h('small', {}, 'Conjuração'), R.AB_PT[cls.spellcasting.ability] + ' · ' + cls.spellcasting.progression) : null)),
+          castingMeta(cls))),
         up && !target() ? h('div', { class: 'a5-profs a5-class-profs' }, h('div', {}, 'Multiclasse: ' + (reqTxt(cls) ? 'pede ' + reqTxt(cls) : 'sem requisito') + '.'), h('strong', { class: 'a5-profs-title' }, 'Proficiências'), profRows((cls.multiclass || {}).proficiencies, true, 'Ganha · '), h('div', {}, 'Sem salvaguardas nem equipamento inicial.'))
           : h('div', { class: 'a5-profs a5-class-profs' }, h('strong', { class: 'a5-profs-title' }, 'Proficiências'), profRows(cls.proficiencies, true)));
       if (subAt) {
@@ -1039,7 +1044,7 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
             up && st.subId && CF >= subAt ? h('p', { class: 'source-meta' }, h('b', {}, (byId('subclasses', st.subId) || {}).name || ''), sourceChip(byId('subclasses', st.subId)?.source)) :
               carousel);
         const sub = byId('subclasses', st.subId);
-        if (sub && D5.artOf('subclasses', sub)) put(right, hero('subclasses', sub, h('h4', { class: 'a5-hero-sub' }, sub.name), sourceChip(sub.source, { detail: true })));
+        if (sub && (D5.artOf('subclasses', sub) || sub.spellcasting)) put(right, hero('subclasses', sub, h('h4', { class: 'a5-hero-sub' }, sub.name), sourceChip(sub.source, { detail: true }), sub.spellcasting ? h('div', { class: 'f5-kv' }, castingMeta(sub)) : null));
         if (sub) put(right, h('div', { class: 'a5-feats' }, (sub.features || []).filter((f) => num(f.level) <= CL).map((f) => h('details', {}, h('summary', { class: 'a5-feature-heading f5-feature-title', 'data-feature-source': 'Subclasse' }, featureLevelTitle(f)), textView(f.text)))));
       }
       put(right, h('h4', { class: 'a5-features-title f5-feature-title', 'data-feature-source': 'Classe' }, 'Características de ' + cls.name + ' até o nível ' + CL),

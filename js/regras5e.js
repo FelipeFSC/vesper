@@ -102,6 +102,7 @@
   R.isAdj = (d, key) => { const a = R.adj(d, key); return !!a && ((a.set != null && a.set !== '') || num(a.add) !== 0); };
 
   // ---------- Conjuração ----------
+  R.CASTER_LABELS = { '': 'Não conjura', full: 'Conjurador completo', '1/2': 'Meio conjurador', artificer: 'Meio conjurador, arredondado para cima', '1/3': 'Um terço conjurador', pact: 'Magia de pacto' };
   // Espaços por nível (1º–9º) e de pacto, pela classe (ou pela subclasse que conjura: Eldritch Knight, Arcane Trickster)
   // Tabela de espaços do conjurador multiclasse (a mesma do conjurador completo), pelo nível de conjurador
   const MULTI = [[], [2], [3], [4, 2], [4, 3], [4, 3, 2], [4, 3, 3], [4, 3, 3, 1], [4, 3, 3, 2], [4, 3, 3, 3, 1], [4, 3, 3, 3, 2],
