@@ -286,6 +286,12 @@
 .a5-spell.on:not(:has(.a5-spell-select)) { cursor: default; }
 .a5-bg-free { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel2); }
 .a5-house-rules { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.a5-house-rule-group { min-width: 0; width: 100%; margin: 0; padding: 0; border: 0; }
+.a5-house-rule-group legend { margin-bottom: 8px; padding: 0; font: 600 15px var(--serif); }
+.a5-house-rule-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 10px; }
+.a5-house-rule-group .check-row { display: flex; align-items: flex-start; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+.a5-house-rule-group .check-row input { flex: 0 0 auto; margin: 2px 0 0; }
+@media (max-width: 650px) { .a5-house-rule-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 650px) { .a5-spell-grid { grid-template-columns: 1fr; } }
 .a5-eq { display: flex; flex-direction: column; gap: 6px; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .a5-eq .f5-f { max-width: 320px; }

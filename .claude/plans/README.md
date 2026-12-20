@@ -122,3 +122,4 @@ A partir da versão 1.0, **cada tarefa começa com um plano** nesta pasta. O usu
 | 96 | [Regras da Casa na criação de personagem](96-regras-da-casa.md) | Concluído |
 | 97 | [Grade inicial de espécies e antecedentes](97-grade-de-especies-e-antecedentes.md) | Concluído |
 | 98 | [Cor das unidades de medida e progressão de conjuração](98-cor-das-unidades-de-medida.md) | Concluído |
+| 99 | [Organização das Regras da Casa](99-organizacao-das-regras-da-casa.md) | Concluído |

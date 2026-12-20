@@ -948,10 +948,15 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
           for (const k of Object.keys(s.ch)) if (clear.test(k)) delete s.ch[k];
         }) }), label);
       put(pane, sec('Regras da Casa', h('div', { class: 'a5-house-rules' },
-        st.edicao === '2024' ? [
-          option('bgFreeAbility', 'Escolha de pontos atributos livres para os bônus do antecedente', 'a5-bg-free-ability', /^bg:ab$/),
-          option('bgFreeFeat', 'Escolha de talento de origem livre para o antecedente', 'a5-bg-free-feat', /^(bgft:|ft:bgft:)/),
-        ] : option('spFreeAbility', 'Escolha de pontos de atributos livres para os bônus da raça', 'a5-sp-free-ability', /^sp:ab$/))));
+        st.edicao === '2024' ? h('fieldset', { class: 'a5-house-rule-group' },
+          h('legend', {}, 'Antecedente'),
+          h('div', { class: 'a5-house-rule-grid' },
+            option('bgFreeAbility', 'Escolha livre de distribuição de pontos de atributo bônus', 'a5-bg-free-ability', /^bg:ab$/),
+            option('bgFreeFeat', 'Escolha livre para talento de origem', 'a5-bg-free-feat', /^(bgft:|ft:bgft:)/))) :
+          h('fieldset', { class: 'a5-house-rule-group' },
+            h('legend', {}, 'Espécie'),
+            h('div', { class: 'a5-house-rule-grid' },
+              option('spFreeAbility', 'Escolha livre de distribuição de pontos de atributo bônus', 'a5-sp-free-ability', /^sp:ab$/))))));
     }
   }
   function hpRolls() {

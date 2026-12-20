@@ -219,13 +219,25 @@ try {
       await page.evaluate(() => App.Assist5e.open({}));
       const rules = page.locator('.a5-house-rules');
       await rules.waitFor();
-      assert.deepEqual(await rules.locator('label').allTextContents(), [
-        'Escolha de pontos atributos livres para os bônus do antecedente',
-        'Escolha de talento de origem livre para o antecedente',
+      const group = rules.locator('fieldset');
+      const columns = () => group.locator('.a5-house-rule-grid').evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length);
+      assert.deepEqual(await group.locator('legend').allTextContents(), ['Antecedente']);
+      assert.deepEqual(await group.locator('label').allTextContents(), [
+        'Escolha livre de distribuição de pontos de atributo bônus',
+        'Escolha livre para talento de origem',
       ]);
+      assert.equal(await columns(), 3);
+      const firstOption = await group.locator('label').first().boundingBox();
+      const secondOption = await group.locator('label').nth(1).boundingBox();
+      assert.equal(firstOption.y, secondOption.y);
+      assert.ok(secondOption.x >= firstOption.x + firstOption.width);
+      await rules.locator('[data-f="a5-bg-free-ability"]').check();
+      await rules.locator('[data-f="a5-bg-free-feat"]').check();
       const edition = page.locator('[data-f="a5-ed"]');
       await edition.selectOption('2014');
-      assert.deepEqual(await rules.locator('label').allTextContents(), ['Escolha de pontos de atributos livres para os bônus da raça']);
+      assert.deepEqual(await group.locator('legend').allTextContents(), ['Espécie']);
+      assert.deepEqual(await group.locator('label').allTextContents(), ['Escolha livre de distribuição de pontos de atributo bônus']);
+      assert.equal(await columns(), 3);
       const free = rules.locator('[data-f="a5-sp-free-ability"]');
       assert.equal(await free.isChecked(), false);
       await free.check();
@@ -293,11 +305,14 @@ try {
       assert.deepEqual(await bonuses(), expected({}));
       await step('regras');
       assert.equal(await free.isChecked(), true);
+      await page.setViewportSize({ width: 390, height: 667 });
+      assert.equal(await columns(), 1);
+      assert.equal(await rules.evaluate((el) => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth), true);
       await edition.selectOption('2024');
+      assert.equal(await columns(), 1);
       assert.equal(await free.count(), 0);
       assert.equal(await rules.locator('[data-f="a5-bg-free-ability"]').isChecked(), false);
       assert.equal(await rules.locator('[data-f="a5-bg-free-feat"]').isChecked(), false);
-      await page.setViewportSize({ width: 390, height: 667 });
       assert.equal(await rules.evaluate((el) => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth), true);
       await page.evaluate(() => App.Assist5e.close());
     });
