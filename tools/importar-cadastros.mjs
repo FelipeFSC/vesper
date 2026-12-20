@@ -21,7 +21,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
-import { sourceNames } from './fontes-5etools.mjs';
+import { sourceNames, writePublications, checkPublicationCoverage } from './fontes-5etools.mjs';
 import { buildItems, strip as stripX, text as textX } from './cadastros-itens.mjs';
 import { buildSpells } from './cadastros-magias.mjs';
 import { buildFeats } from './cadastros-talentos.mjs';
@@ -231,6 +231,7 @@ for (const [race, shape, types] of [['Dragonborn (Chromatic)', 'line', ['acid', 
 const srcOut = {};
 for (const s of [...usedSources].sort()) srcOut[s] = sourceName(s);
 fs.mkdirSync(OUT, { recursive: true });
+const publications = writePublications(path.join(OUT, 'sources.json'), books.concat(advs));
 const write = (name, key, list) => {
   const data = { from: '5etools', generatedAt: new Date().toISOString().slice(0, 10), sources: srcOut, [key]: list };
   const json = JSON.stringify(data, null, 1);
@@ -330,4 +331,6 @@ for (const s of [...itemSources].sort()) itemSrc[s] = sourceName(s);
 // a aba Armas (Plano 42) virou o filtro Weapon dentro de Itens
 for (const old of ['weapons.json', 'weapons.js']) { try { fs.unlinkSync(path.join(OUT, old)); } catch { /* */ } }
 if (warn.length) console.log('Não achei no 5etools: ' + warn.join(', '));
+const publishedSources = fs.readdirSync(OUT).filter((file) => file.endsWith('.json') && file !== 'sources.json').flatMap((file) => Object.keys(JSON.parse(fs.readFileSync(path.join(OUT, file), 'utf8')).sources || {}));
+checkPublicationCoverage(publications, publishedSources);
 console.log('Gravado em ' + OUT);

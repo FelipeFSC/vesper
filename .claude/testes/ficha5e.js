@@ -162,7 +162,12 @@ window.addEventListener('load', () => setTimeout(async () => {
     ok(disguise, 'Disguise Self na lista');
     disguise?.click();
     const disguiseText = $('#f5-spell-book')?.textContent || '';
-    for (const value of ['Disguise Self', '1º nível', 'Illusion', 'Conjuração', 'Alcance', 'Componentes', 'Duração', 'Player\'s Handbook (2024)', 'p. 262', 'Classes', 'Wizard']) ok(disguiseText.includes(value), 'Disguise Self mostra ' + value);
+    for (const value of ['Disguise Self', '1º nível', 'Illusion', 'Conjuração', 'Alcance', 'Componentes', 'Duração', "PHB'24", 'p. 262', 'Classes', 'Wizard']) ok(disguiseText.includes(value), 'Disguise Self mostra ' + value);
+    const disguiseSource = $('#f5-spell-book [data-source-chip="XPHB"]');
+    ok(disguiseSource?.textContent === "PHB'24", 'sigla da fonte no livro');
+    disguiseSource?.focus();
+    ok($('#publication-source-tooltip')?.textContent === "Fonte: Player's Handbook (2024)", 'nome completo no tooltip da fonte');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     ok(!/\bnull\b/.test(disguiseText), 'Disguise Self sem null');
     const colors = [
       [['Nível', 'Escola', 'Edição', 'Conjuração', 'Alcance', 'Componentes', 'Duração', 'Ritual', 'Concentração'], 'rgb(180, 163, 255)'],

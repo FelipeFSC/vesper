@@ -43,6 +43,7 @@ Para consultar depois, use a **Wiki** (manual com fotos e exemplos, em [wiki/ind
 - **Mostrar aos jogadores:** prepare cartas, retratos e pistas (imagem, texto ou os dois) e, na hora, abra na tela de todos ou de jogadores escolhidos.
 - **Fichas livres:** atributos, barras (PV, Mana…), ações com fórmulas de dados e anotações. Personagens, NPCs e criaturas.
 - **Fichas D&D 5e:** criação passo a passo com ilustrações originais, visualização da arte completa e crédito do artista, magias do catálogo e descrição completa pelo botão de livro nas listas de magias.
+- **Fontes de conteúdo:** habilite livros, aventuras e suplementos de D&D 5e e 5.5e em **Configurações → Fontes de Conteúdo**, com caixas de seleção, nomes completos e chips coloridos de siglas. Os chips revelam o nome completo da publicação ao passar o mouse ou receber foco. A preferência local se aplica à Biblioteca, ao assistente, às fichas e ao bestiário.
 - **Combate automático:** escolha a ação, clique no alvo e o sistema rola ataque × defesa, aplica o dano e mostra o resultado no mapa. Alcance, áreas de magia, críticos, iniciativa e turnos.
 - **Movimento por caminho:** arrastando o token, o botão direito marca pontos de passagem; a régua mostra cada trecho e o total, e todos veem o rastro.
 - **Dados:** `2d6+3`, vantagem `2d20kh1`, `4d6dl1`, dado explosivo `1d6!`, `@forca` puxa o atributo da ficha.

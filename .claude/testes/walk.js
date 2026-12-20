@@ -98,6 +98,15 @@ window.addEventListener('load', () => setTimeout(async () => {
         click('.a5-image-modal [aria-label="Fechar imagem"]');
         App.Assist5e.close();
       }
+      if (st.title === 'Escolha as fontes de conteúdo') {
+        click('#table-sources'); await W(500);
+        if (!q('.source-settings-back')) throw new Error('Fontes de Conteúdo não abriu');
+        q('.source-settings [data-source-action="XPHB"]').focus(); await W(100);
+        if (!q('#publication-source-tooltip')?.textContent.includes('Player')) throw new Error('Tooltip da fonte não abriu');
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        click('.source-settings [data-source-action="XPHB"]'); await W(100);
+        click('.source-settings .modal-foot button');
+      }
       // Plano 70: o resultado das rolagens chega depois dos dados (2,4 s, em fila); espera o passo concluir (até 10 s)
       if (st.done) { await W(600); for (let k = 0; k < 47 && T.i === i && !T.doneAt; k++) await W(200); } else await W(200);
       let res;

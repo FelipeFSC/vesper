@@ -139,11 +139,12 @@ import { binaryAsset, ImageUrls } from '../src/services/image-assets.ts';
 
   function onKey(e) {
     if ($('#lobby').hidden) return;
+    if (document.querySelector('.source-settings-back')) return;
     if (storiesKey(e)) return;
     const inField = e.target instanceof Element && e.target.matches('input');
     if (e.key === 'Escape') {
       if (!$('#mn-join').hidden) { $('#mn-join').hidden = true; select($('#lb-join-open'), true); }
-      else if (list.id !== 'mn-root') showList('mn-root', $('[data-sub="mn-play"]'));
+      else if (list.id !== 'mn-root') showList('mn-root', $('[data-sub="' + list.id + '"]'));
       else if (inField) e.target.blur();
       return;
     }
@@ -482,6 +483,9 @@ import { binaryAsset, ImageUrls } from '../src/services/image-assets.ts';
 
     $('[data-sub="mn-play"]').onclick = () => showList('mn-play');
     $('#mn-play [data-back]').onclick = () => showList('mn-root', $('[data-sub="mn-play"]'));
+    $('[data-sub="mn-settings"]').onclick = () => showList('mn-settings');
+    $('#mn-settings [data-back]').onclick = () => showList('mn-root', $('[data-sub="mn-settings"]'));
+    $('#lb-sources').onclick = App.Fontes.open;
     $('#lb-host').onclick = () => showStories(true);
     $('#lb-join-open').onclick = openJoin;
     $('#lb-offline').onclick = () => showStories(false);

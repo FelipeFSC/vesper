@@ -269,6 +269,10 @@ import { mergePanelChange } from '../src/domain/ui-changes.ts';
     checkMyTurn();
   };
 
+  App.Fontes.subscribe(() => {
+    for (const w of UI.windows.values()) if (w.id.startsWith('actor:')) { w._sig = null; renderWindow(w); }
+  });
+
   // Alguém está digitando dentro de el? (campo de texto ou número com foco)
   // Botões, listas, caixas de marcar e controles deslizantes não contam: o painel atualiza na hora.
   function isTyping(el) {
@@ -339,6 +343,7 @@ import { mergePanelChange } from '../src/domain/ui-changes.ts';
     const item = (icon, label, fn) => h('button', { onclick: () => { close(); fn(); } }, ic(icon), label);
     m.innerHTML = '';
     m.append(item('settings-2', 'Configurações da mesa', () => UI.showTab('table')));
+    m.append(item('book-open', 'Fontes de Conteúdo', App.Fontes.open));
     m.append(item('ruler', 'Unidade de medida', () => { UI.showTab('table'); setTimeout(() => { const el = $('#units-sec'); if (el) el.scrollIntoView({ block: 'start' }); }, 0); }));
     if (App.Net.isOnline() && S().role === 'gm') m.append(item('link', 'Copiar convite', () => U.copy(App.Net.inviteLink())));
     m.append(h('hr'));
@@ -4096,6 +4101,9 @@ import { mergePanelChange } from '../src/domain/ui-changes.ts';
       if (!players.length) p.append(h('p', { class: 'empty' }, 'Nenhum jogador entrou ainda.'));
 
       p.append(unitsSection(gm), dice3dSection());
+      p.append(h('div', { class: 'units-sec' }, h('h4', {}, 'Fontes de Conteúdo'),
+        h('p', { class: 'hint' }, 'Escolha os livros disponíveis neste navegador.'),
+        btnI('book-open', 'Fontes de Conteúdo', { id: 'table-sources', onclick: App.Fontes.open })));
       const display = h('div', { style: { margin: '12px 0' } });
       p.append(display);
       resolutionControl = mount(BoardResolution, { target: display, props: { onresize: () => App.Board.resize() } });

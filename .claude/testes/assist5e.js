@@ -65,7 +65,7 @@ window.addEventListener('load', () => setTimeout(async () => {
     const wizCard = $('.a5-v-grid .a5-item[data-id="wizard-xphb"] .a5-art');
     ok(wizCard?.querySelector('img')?.src === App.Dados5e.imgUrl('classes/XPHB/Wizard.webp'), 'Wizard com a ilustração original');
     ok(wizCard?.querySelector('.image-loading svg')?.children.length === 3, 'SVG de três pontos enquanto a classe carrega');
-    await until(() => wizCard?.querySelector('img')?.naturalWidth);
+    await until(() => wizCard?.querySelector('img')?.naturalWidth && !wizCard?.querySelector('.image-loading'));
     ok(!wizCard?.querySelector('.image-loading'), 'indicador removido ao carregar a classe');
     const artCard = $('.a5-v-grid .a5-item[data-id="artificer-efa"] .a5-art') || $('.a5-v-grid .a5-item[data-id^="artificer"] .a5-art');
     await until(() => artCard?.classList.contains('none'));
@@ -101,7 +101,7 @@ window.addEventListener('load', () => setTimeout(async () => {
     const searchInput = $('.a5-search-row .search-box input');
     ok(Math.abs(sourceButton.getBoundingClientRect().height - searchInput.getBoundingClientRect().height) <= 1, 'filtro da mesma altura que a busca');
     await click('.a5-search-row .f5-source-filter > button', 'filtro de fonte');
-    const sourceXphb = [...$$('.a5-search-row .f5-source-menu label')].find((x) => /Player.s Handbook \(2024\)/.test(x.textContent));
+    const sourceXphb = $('.a5-search-row [data-source-filter="XPHB"]')?.closest('label');
     ok(sourceXphb, 'fonte PHB 2024 disponível');
     if (sourceXphb) { sourceXphb.querySelector('input').click(); await W(30); ok(!$('.a5-item[data-id="wizard-xphb"]'), 'filtro exclui livro'); await click('.a5-search-row .f5-source-reset', 'limpar fonte'); }
     ok(!$('.a5-list > label input') && $('[data-edition-filter="classes"] input'), 'edição dentro do menu Fonte');
@@ -127,7 +127,7 @@ window.addEventListener('load', () => setTimeout(async () => {
     await click('[data-sub="wizard-xphb--evoker-xphb"]', 'Evoker');
     ok(A5.st.classId === 'wizard-xphb' && A5.st.subId === 'wizard-xphb--evoker-xphb', 'classe e subclasse');
     const selectedSub = $('.a5-subcard.on[data-sub="wizard-xphb--evoker-xphb"]');
-    await until(() => selectedSub?.querySelector('img')?.naturalWidth);
+    await until(() => selectedSub?.querySelector('img')?.naturalWidth && !selectedSub?.querySelector('.image-loading'));
     const selectedRect = selectedSub?.getBoundingClientRect(), stripRect = $('.a5-subs')?.getBoundingClientRect();
     ok(selectedRect && selectedRect.height > selectedRect.width && selectedRect.left >= stripRect.left - 3 && selectedRect.right <= stripRect.right + 3, 'cartão vertical selecionado visível na faixa');
     ok(getComputedStyle(selectedSub.querySelector('.a5-sub-name')).color === 'rgb(255, 255, 255)', 'nome branco na subclasse selecionada');
@@ -146,7 +146,7 @@ window.addEventListener('load', () => setTimeout(async () => {
     await click('[data-edition-filter="species"] input', 'voltar às espécies de 2024');
     ok(!$('.a5-item[data-id="elf-phb"]') && $('.a5-item[data-id="elf-xphb"]'), 'lista de espécies volta a 2024');
     const spSourcesBefore = JSON.stringify(A5.sourceFilters?.species || null);
-    const spXphb = [...$$('.a5-search-row .f5-source-menu label')].find((x) => /Player.s Handbook \(2024\)/.test(x.textContent));
+    const spXphb = $('.a5-search-row [data-source-filter="XPHB"]')?.closest('label');
     ok(spXphb, 'fonte XPHB em Espécie');
     if (spXphb) {
       spXphb.querySelector('input').click(); await W(40);
@@ -161,7 +161,7 @@ window.addEventListener('load', () => setTimeout(async () => {
     spSearch.value = 'Elf'; spSearch.dispatchEvent(new Event('input'));
     const elfCard = $('.a5-v-banners .a5-item[data-id="elf-xphb"]');
     ok(elfCard && !$('.a5-item[data-id="human-xphb"]'), 'busca preservada nos cartões de espécies');
-    await until(() => elfCard?.querySelector('img')?.naturalWidth);
+    await until(() => elfCard?.querySelector('img')?.naturalWidth && !elfCard?.querySelector('.image-loading'));
     ok(elfCard?.querySelector('img')?.src === App.Dados5e.imgUrl('races/XPHB/Elf.webp') && getComputedStyle(elfCard.querySelector('.a5-rcard-art')).position === 'absolute' && !elfCard.querySelector('.image-loading'), 'arte original ao fundo da seleção de espécie, carregamento concluído');
     spSearch.value = ''; spSearch.dispatchEvent(new Event('input'));
     await click('.a5-item[data-id="elf-xphb"]', 'Elf 2024');
@@ -188,7 +188,7 @@ window.addEventListener('load', () => setTimeout(async () => {
     bgSearch.value = 'Sage'; bgSearch.dispatchEvent(new Event('input'));
     const sageCard = $('.a5-v-banners .a5-item[data-id="sage-xphb"]');
     ok(sageCard && !$('.a5-item[data-id="soldier-xphb"]'), 'busca preservada nos cartões de antecedentes');
-    await until(() => sageCard?.querySelector('img')?.naturalWidth);
+    await until(() => sageCard?.querySelector('img')?.naturalWidth && !sageCard?.querySelector('.image-loading'));
     ok(sageCard?.querySelector('img')?.src === App.Dados5e.imgUrl('backgrounds/XPHB/Sage.webp') && getComputedStyle(sageCard.querySelector('.a5-rcard-art')).position === 'absolute' && !sageCard.querySelector('.image-loading'), 'arte original ao fundo do cartão, carregamento concluído');
     bgSearch.value = ''; bgSearch.dispatchEvent(new Event('input'));
     await click('.a5-item[data-id="sage-xphb"]', 'Sage 2024');
@@ -265,7 +265,7 @@ window.addEventListener('load', () => setTimeout(async () => {
     document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     ok(!$('#f5-spell-book'), 'clique fora fecha livro');
     secs[1].querySelector('.f5-source-filter > button').click();
-    const spellSource = [...secs[1].querySelectorAll('.f5-source-menu label')].find((x) => /Player.s Handbook \(2024\)/.test(x.textContent));
+    const spellSource = secs[1].querySelector('[data-source-filter="XPHB"]')?.closest('label');
     ok(spellSource, 'fonte disponível para magias');
     if (spellSource) { spellSource.querySelector('input').click(); await W(20); ok(!secs[1].querySelector('.a5-spell[data-spell="shield-xphb"]'), 'busca e fonte combinadas'); secs[1].querySelector('.f5-source-reset').click(); }
     spellSearch.value = ''; spellSearch.dispatchEvent(new Event('input')); await W(20);

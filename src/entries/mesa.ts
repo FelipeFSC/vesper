@@ -1,5 +1,6 @@
 import '../../js/util.js';
 import '../../js/icons.js';
+import '../../js/fontes.js';
 import '../../js/dice.js';
 import '../../js/store.js';
 import '../../js/storage.js';

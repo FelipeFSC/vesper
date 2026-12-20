@@ -20,6 +20,7 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
   const h = U.h;
   const R = App.Regras5e, D5 = App.Dados5e;
   const editionName = D5.editionName;
+  const sourceChip = App.Fontes.chip;
   const ic = (n, cls) => { const t = document.createElement('template'); t.innerHTML = App.Icons.svg(n, cls); return t.content.firstChild; };
   const btnI = (icon, label, attrs = {}) => h('button', Object.assign({ class: 'btn small' }, attrs), ic(icon), label);
   const iconBtn = (icon, title, onclick, attrs = {}) => h('button', Object.assign({ class: 'icon-btn', title, 'aria-label': title, onclick }, attrs), ic(icon));
@@ -122,7 +123,7 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
   }
   // Benefícios da espécie com a opção (a opção traz só o que muda)
   function speciesBenefits(sp, optName) {
-    const o = optName && (sp.options || []).find((x) => x.name === optName);
+    const o = optName && App.Fontes.speciesOption(sp, optName);
     return o && o.benefits ? Object.assign({}, sp.benefits || {}, o.benefits) : sp.benefits || {};
   }
   // Opção de classe com contagem por nível: quantas a mais no nível L
@@ -182,7 +183,7 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
       if (sub) optProg(sub, 's');
     }
     if (isNew && sp) {
-      benefitChoices(out, speciesBenefits(sp, st.speciesOpt), { key: 'sp', level: 0, groupPre: st.speciesOpt || '', source: sp.name + (st.speciesOpt ? ' (' + st.speciesOpt + ')' : '') });
+      benefitChoices(out, speciesBenefits(sp, st.speciesOpt), { key: 'sp', level: 0, groupPre: App.Fontes.speciesOption(sp, st.speciesOpt)?.name || '', source: sp.name + (st.speciesOpt ? ' (' + st.speciesOpt + ')' : '') });
       (sp.feats || []).forEach((f, i) => {
         const key = 'spft:' + i;
         if (f.feat) featChoices(out, f.feat, { key, level: 0 });
@@ -287,8 +288,8 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
       F5.applySpecies(d, sp);
       if (st.speciesOpt) { d.especie.option = st.speciesOpt; F5.applySpeciesOption(d, st.speciesOpt); }
       if (st.size) d.tamanho = st.size;
-      fixedBenefits(speciesBenefits(sp, st.speciesOpt), sp.name, 'sp', st.speciesOpt);
-      const txt = (sp.traits || []).concat(((sp.options || []).find((o) => o.name === st.speciesOpt) || {}).traits || []).map((t) => t.text).join('\n');
+      fixedBenefits(speciesBenefits(sp, st.speciesOpt), sp.name, 'sp', App.Fontes.speciesOption(sp, st.speciesOpt)?.name || '');
+      const txt = (sp.traits || []).concat((App.Fontes.speciesOption(sp, st.speciesOpt) || {}).traits || []).map((t) => t.text).join('\n');
       d.hp.perLevel = num(d.hp.perLevel) + perLevelOf(txt);
     }
     if (st.mode === 'new' && bg) { F5.applyBackground(d, bg); fixedBenefits(bg.benefits, bg.name); }
@@ -392,8 +393,8 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
     focusSpellcastingDruidic: (it) => it.category === 'Spellcasting Focus' && /druidic focus/i.test(it.description || ''),
   };
   // Alguns itens vêm sem edição no cadastro: o livro decide (XPHB = 2024)
-  const itemEd = (it) => it.edition || (/^X/.test(it.source || '') ? '2024' : '2014');
-  const genericItems = (type) => (X.items || []).filter((it) => it.kind !== 'family' && it.kind !== 'group' && !it.magic && itemEd(it) === A5.st.edicao && (GENERIC[type] || (() => false))(it));
+  const itemEd = (it) => it.edition || (App.Fontes.registry.lookup(it.source)?.edition === '5.5e' ? '2024' : '2014');
+  const genericItems = (type) => D5.visible('items').filter((it) => it.kind !== 'family' && it.kind !== 'group' && !it.magic && itemEd(it) === A5.st.edicao && (GENERIC[type] || (() => false))(it));
   function equipInto(d) {
     const st = A5.st, F5 = App.Ficha5e;
     for (const g of equipGroups()) {
@@ -557,6 +558,30 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
   function set(fn, keepScroll = true) { fn(A5.st); previewCache = null; render(keepScroll); }
   A5.set = set;
 
+  App.Fontes.subscribe(() => {
+    if (!A5.cur) return;
+    const st = A5.st;
+    const allowedId = (tab, id) => !id || App.Fontes.allowed(byId(tab, id));
+    if (!target() && !allowedId('classes', st.classId)) {
+      st.classId = null; st.subId = null; st.ch = {}; st.spells = { cantrips: [], list: [] }; st.equip = {};
+    }
+    if (!target()?.sub && !allowedId('subclasses', st.subId)) { st.subId = null; st.ch = {}; }
+    if (st.mode === 'new') {
+      if (!allowedId('species', st.speciesId)) { st.speciesId = null; st.speciesOpt = ''; st.ch = {}; }
+      else if (st.speciesOpt && !App.Fontes.isEnabled(App.Fontes.speciesOption(byId('species', st.speciesId), st.speciesOpt)?.source)) { st.speciesOpt = ''; st.ch = {}; }
+      if (!allowedId('backgrounds', st.bgId)) { st.bgId = null; st.ch = {}; st.equip = {}; }
+    }
+    for (const key of Object.keys(st.spells)) st.spells[key] = st.spells[key].filter((id) => allowedId('spells', id));
+    for (const [key, value] of Object.entries(st.ch)) {
+      if (Array.isArray(value)) st.ch[key] = value.filter((id) => !['feats', 'options', 'spells'].some((tab) => byId(tab, id) && !allowedId(tab, id)));
+      else if (value?.feat && !allowedId('feats', value.feat)) delete st.ch[key];
+      else if (typeof value === 'string' && byId('feats', value) && !allowedId('feats', value)) delete st.ch[key];
+    }
+    for (const [key, value] of Object.entries(st.equip)) if (byId('items', value) && !allowedId('items', value)) delete st.equip[key];
+    for (const filters of [A5.sourceFilters, A5.spellSources]) for (const key of Object.keys(filters || {})) filters[key] = App.Fontes.clearDisabled(filters[key]);
+    render(true);
+  });
+
   function render(keepScroll) {
     if (!A5.cur) return;
     A5.cur.subCarouselObserver?.disconnect();
@@ -651,7 +676,7 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
     let q = (A5.q && A5.q[tab]) || '', edOnly = !(A5.edAll && A5.edAll[tab]);
     const list = h('div', { class: 'a5-list-items' + (view ? ' a5-v-' + view : '') });
     if (view) wrap.classList.add('a5-list-' + view);
-    const candidates = () => X[tab].filter((r) => (!edOnly || !r.edition || r.edition === st.edicao) && (!filter || filter(r)));
+    const candidates = () => D5.visible(tab).filter((r) => (!edOnly || !r.edition || r.edition === st.edicao) && (!filter || filter(r)));
     const changeEdition = (checked) => {
       edOnly = checked;
       (A5.edAll = A5.edAll || {})[tab] = !edOnly;
@@ -668,10 +693,10 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
     const fill = () => {
       list.innerHTML = '';
       const words = U.slug(q).split(/[_-]+/).filter(Boolean);
-      const L = candidates().filter((r) => sources.matches(r) && (!words.length || words.every((w) => U.slug(r.name + ' ' + (r.source || '')).includes(w))))
+      const L = candidates().filter((r) => sources.matches(r) && (!words.length || words.every((w) => U.slug([r.name, r.source, App.Fontes.label(r.source), D5.srcName(r.source)].join(' ')).includes(w))))
         .sort((a, b) => a.name.localeCompare(b.name));
       for (const r of L.slice(0, 300)) {
-        const txt = [h('b', {}, r.name), h('small', {}, sub ? sub(r) : [editionName(r.edition), D5.srcName(r.source)].filter(Boolean).join(' · '))];
+        const txt = [h('b', {}, r.name), h('small', { class: 'source-meta' }, sub ? sub(r) : editionName(r.edition), sourceChip(r.source, { nested: true }) || (r.source === 'custom' ? 'Criado por você' : null))];
         list.append(view
           ? h('button', { class: 'a5-item a5-rcard' + (r.id === current ? ' on' : ''), 'data-id': r.id, title: r.name, onclick: () => onPick(r) }, artEl(tab, r, view === 'thumbs' ? 'a5-thumb' : 'a5-rcard-art'), h('div', { class: 'a5-rcard-txt' }, txt))
           : h('button', { class: 'a5-item' + (r.id === current ? ' on' : ''), 'data-id': r.id, onclick: () => onPick(r) }, txt));
@@ -916,19 +941,19 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
         h('button', { class: 'a5-item' + (st.ci === nNew ? ' on' : ''), 'data-up': 'nova', onclick: () => pickTarget(nNew, null, null) }, h('b', {}, '+ Classe nova (multiclasse)'), h('small', {}, 'nível 1' + (n > 1 ? ' → ' + n : '')))),
       st.ci === nNew ? recordList('classes', st.classId, (r) => !(st.base0.classes || []).some((x) => x.ref === r.id), (r) => set((s2) => { s2.classId = r.id; s2.subId = null; s2.ch = {}; s2.spells = { cantrips: [], list: [] }; }),
         (r) => [reqOk(r, st.base0.abil || {}) ? '' : 'pede ' + reqTxt(r), 'd' + r.hd, editionName(r.edition)].filter(Boolean).join(' · '), 'thumbs') : null) :
-      recordList('classes', st.classId, null, (r) => set((s) => { s.classId = r.id; s.subId = null; s.ch = {}; s.spells = { cantrips: [], list: [] }; s.equip = {}; }, false), (r) => ['d' + r.hd, editionName(r.edition), D5.srcName(r.source)].filter(Boolean).join(' · '), cls ? 'banners' : 'grid');
+      recordList('classes', st.classId, null, (r) => set((s) => { s.classId = r.id; s.subId = null; s.ch = {}; s.spells = { cantrips: [], list: [] }; s.equip = {}; }, false), (r) => ['d' + r.hd, editionName(r.edition)].filter(Boolean).join(' · '), cls ? 'banners' : 'grid');
     // Sem classe escolhida: a grade de cartões ocupa a etapa toda
     if (!cls && !up) { put(pane, h('p', { class: 'hint a5-lead' }, 'Escolha a classe do personagem. Ela define o dado de vida, as salvaguardas e o que ele aprende a cada nível.'), left); return; }
     const right = h('div', { class: 'a5-detail' });
     if (cls) {
       const subAt = (cls.subclassLevels || [])[0];
-      put(right, hero('classes', cls, h('h3', { class: 'a5-title' }, cls.name, h('small', { class: 'muted' }, ' ' + editionName(cls.edition) + ' · ' + D5.srcName(cls.source))),
+      put(right, hero('classes', cls, h('h3', { class: 'a5-title' }, cls.name, h('small', { class: 'muted source-meta' }, editionName(cls.edition), sourceChip(cls.source, { detail: true }))),
         h('div', { class: 'f5-kv' }, h('span', {}, h('small', { class: 'a5-hit-die' }, 'Dado de vida'), 'd' + cls.hd), h('span', {}, h('small', { class: 'a5-saves' }, 'Salvaguardas'), (cls.saves || []).map((k) => R.AB_PT[k]).join(', ')),
           cls.spellcasting ? h('span', {}, h('small', {}, 'Conjuração'), R.AB_PT[cls.spellcasting.ability] + ' · ' + cls.spellcasting.progression) : null)),
         up && !target() ? h('div', { class: 'a5-profs a5-class-profs' }, h('div', {}, 'Multiclasse: ' + (reqTxt(cls) ? 'pede ' + reqTxt(cls) : 'sem requisito') + '.'), h('strong', { class: 'a5-profs-title' }, 'Proficiências'), profRows((cls.multiclass || {}).proficiencies, true, 'Ganha · '), h('div', {}, 'Sem salvaguardas nem equipamento inicial.'))
           : h('div', { class: 'a5-profs a5-class-profs' }, h('strong', { class: 'a5-profs-title' }, 'Proficiências'), profRows(cls.proficiencies, true)));
       if (subAt) {
-        const subs = X.subclasses.filter((s) => s.classId === cls.id);
+        const subs = D5.visible('subclasses').filter((s) => s.classId === cls.id);
         const visibleSubs = () => subs.filter((s) => A5.edAll?.classes || !s.edition || s.edition === st.edicao);
         const subName = (s) => visibleSubs().some((other) => other !== s && other.name === s.name && other.edition !== s.edition)
           ? s.name + ' (' + D5.editionShort(s.edition) + ')' : s.name;
@@ -938,9 +963,9 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
         const subList = h('div', { class: 'a5-subs', 'data-class-id': cls.id, role: 'group', 'aria-label': 'Escolher subclasse' });
         subList.append(...visibleSubs().sort((a, b) => a.name.localeCompare(b.name)).map((s) => h('button', {
             class: 'a5-subcard' + (st.subId === s.id ? ' on' : ''), 'data-sub': s.id, type: 'button', 'aria-pressed': String(st.subId === s.id),
-            title: D5.srcName(s.source) + (s.copyOf ? ' · do livro de ' + editionName('2014') : ''),
+            'aria-label': s.name + ' · ' + D5.srcName(s.source) + (s.copyOf ? ' · do livro de ' + editionName('2014') : ''),
             onclick: () => set((x) => { x.subId = s.id; }),
-          }, artEl('subclasses', s, 'a5-subart'), h('span', { class: 'a5-sub-name' }, subName(s)))));
+          }, artEl('subclasses', s, 'a5-subart'), h('span', { class: 'a5-sub-label' }, h('span', { class: 'a5-sub-name' }, subName(s)), sourceChip(s.source, { nested: true })))));
         const move = (direction) => {
           const card = subList.firstElementChild;
           if (!card) return;
@@ -978,10 +1003,10 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
         });
         put(right, h('h4', { class: 'a5-subtitle f5-feature-title', 'data-feature-source': 'Subclasse' }, (cls.subclassTitle || 'Subclasse') + ' (nível ' + subAt + ')'),
           CL < subAt ? h('p', { class: 'hint' }, 'Escolhida no nível ' + subAt + ' de ' + cls.name + '.') :
-            up && st.subId && CF >= subAt ? h('p', {}, h('b', {}, (byId('subclasses', st.subId) || {}).name || '')) :
+            up && st.subId && CF >= subAt ? h('p', { class: 'source-meta' }, h('b', {}, (byId('subclasses', st.subId) || {}).name || ''), sourceChip(byId('subclasses', st.subId)?.source)) :
               carousel);
         const sub = byId('subclasses', st.subId);
-        if (sub && D5.artOf('subclasses', sub)) put(right, hero('subclasses', sub, h('h4', { class: 'a5-hero-sub' }, sub.name), h('small', { class: 'muted' }, D5.srcName(sub.source))));
+        if (sub && D5.artOf('subclasses', sub)) put(right, hero('subclasses', sub, h('h4', { class: 'a5-hero-sub' }, sub.name), sourceChip(sub.source, { detail: true })));
         if (sub) put(right, h('div', { class: 'a5-feats' }, (sub.features || []).filter((f) => num(f.level) <= CL).map((f) => h('details', {}, h('summary', { class: 'a5-feature-heading f5-feature-title', 'data-feature-source': 'Subclasse' }, featureLevelTitle(f)), textView(f.text, 1500)))));
       }
       put(right, h('h4', { class: 'a5-features-title f5-feature-title', 'data-feature-source': 'Classe' }, 'Características de ' + cls.name + ' até o nível ' + CL),
@@ -994,12 +1019,12 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
     const right = h('div', { class: 'a5-detail' });
     if (sp) {
       const sizes = sp.size || [];
-      put(right, hero('species', sp, h('h3', { class: 'a5-title' }, sp.name, h('small', { class: 'muted' }, ' ' + editionName(sp.edition) + ' · ' + D5.srcName(sp.source))),
+      put(right, hero('species', sp, h('h3', { class: 'a5-title' }, sp.name, h('small', { class: 'muted source-meta' }, editionName(sp.edition), sourceChip(sp.source, { detail: true }))),
           h('div', { class: 'f5-kv' }, h('span', {}, h('small', {}, 'Tamanho'), sizes.map((x) => R.SIZES[x] || x).join(' ou ')),
             h('span', {}, h('small', {}, 'Deslocamento'), Object.entries(sp.speed || {}).filter(([, v]) => num(v)).map(([k, v]) => (R.SPEEDS[k] || k) + ' ' + (App.Units ? App.Units.dist(num(v)) : v + ' m')).join(', ')))),
-        (sp.options || []).length ? field(st.edicao === '2014' ? 'Sub-raça' : 'Linhagem', sel(st.speciesOpt, [{ v: '', label: 'Nenhuma' }].concat(sp.options.map((o) => ({ v: o.name, label: o.name }))), (v) => set((s) => { s.speciesOpt = v; for (const k of Object.keys(s.ch)) if (/^sp(:|ft)/.test(k)) delete s.ch[k]; }), { 'data-f': 'a5-spopt' })) : null,
+        (sp.options || []).length ? field(st.edicao === '2014' ? 'Sub-raça' : 'Linhagem', sel(st.speciesOpt, [{ v: '', label: 'Nenhuma' }].concat(App.Fontes.speciesOptions(sp).map((o) => { const label = App.Fontes.speciesOptionLabel(sp, o); return { v: label, label }; })), (v) => set((s) => { s.speciesOpt = v; for (const k of Object.keys(s.ch)) if (/^sp(:|ft)/.test(k)) delete s.ch[k]; }), { 'data-f': 'a5-spopt' })) : null,
         sizes.length > 1 ? field('Tamanho', sel(st.size || sizes[sizes.length - 1], sizes.map((x) => ({ v: x, label: R.SIZES[x] || x })), (v) => set((s) => { s.size = v; }), { 'data-f': 'a5-size' })) : null,
-        h('div', { class: 'a5-feats' }, (sp.traits || []).concat(((sp.options || []).find((o) => o.name === st.speciesOpt) || {}).traits || []).map((t) => h('details', {}, h('summary', { class: 'f5-feature-title', 'data-feature-source': 'Espécie' }, t.name), textView(t.text, 1500)))));
+        h('div', { class: 'a5-feats' }, (sp.traits || []).concat((App.Fontes.speciesOption(sp, st.speciesOpt) || {}).traits || []).map((t) => h('details', {}, h('summary', { class: 'f5-feature-title', 'data-feature-source': 'Espécie' }, t.name), textView(t.text, 1500)))));
     } else put(right, h('p', { class: 'empty' }, 'Escolha uma espécie na lista.'));
     put(pane, h('div', { class: 'a5-split' }, recordList('species', st.speciesId, null, (r) => set((s) => { s.speciesId = r.id; s.speciesOpt = ''; s.size = ''; for (const k of Object.keys(s.ch)) if (/^sp(:|ft)/.test(k)) delete s.ch[k]; }), null, 'banners'), right));
   }
@@ -1007,7 +1032,7 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
     const st = A5.st, bg = byId('backgrounds', st.bgId);
     const right = h('div', { class: 'a5-detail' });
     if (bg) {
-      put(right, hero('backgrounds', bg, h('h3', { class: 'a5-title' }, bg.name, h('small', { class: 'muted' }, ' ' + editionName(bg.edition) + ' · ' + D5.srcName(bg.source)))),
+      put(right, hero('backgrounds', bg, h('h3', { class: 'a5-title' }, bg.name, h('small', { class: 'muted source-meta' }, editionName(bg.edition), sourceChip(bg.source, { detail: true })))),
         h('div', { class: 'a5-profs' }, profRows((bg.benefits || {}).proficiencies),
           (bg.feats || []).length ? h('div', {}, 'Talento: ', bg.feats.flatMap((f, i) => {
             const sep = i ? ', ' : '';
@@ -1227,7 +1252,7 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
       const groups = [...new Set(always.map((s) => s.level))].sort((a, b) => a - b);
       const sections = groups.map((level) => {
         const cards = always.filter((s) => s.level === level).map((s) => h('div', { class: 'a5-spell on' },
-          h('span', { class: 'a5-spell-text' }, h('b', {}, s.name), h('small', { class: 'muted' }, s.from || D5.srcName(s.source))), App.Ficha5e.spellBookButton(s.ref ? () => D5.get('spells', s.ref).then((record) => record || s).catch(() => s) : s, { 'data-spell-name': s.name })));
+          h('span', { class: 'a5-spell-text' }, h('b', {}, s.name), h('small', { class: 'muted source-meta' }, s.from, sourceChip(s.source))), App.Ficha5e.spellBookButton(s.ref ? () => D5.get('spells', s.ref).then((record) => record || s).catch(() => s) : s, { 'data-spell-name': s.name })));
         return h('div', { class: 'a5-spell-level' }, h('h4', {}, level ? level + 'º nível' : 'Truques'), h('div', { class: 'a5-spell-grid' }, cards));
       });
       put(pane, sec('Sempre preparadas', sections));
@@ -1239,7 +1264,7 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
       const chosen = st.spells[key];
       const haveN = have.filter((s) => (s.level === 0) === lvl0).length;
       const total = chosen.length + haveN;
-      const list = X.spells.filter((sp) => (!st.edicao || sp.edition === st.edicao) && inList(sp, ci) && (lvl0 ? sp.level === 0 : sp.level > 0 && sp.level <= ci.max)
+      const list = D5.visible('spells').filter((sp) => (!st.edicao || sp.edition === st.edicao) && inList(sp, ci) && (lvl0 ? sp.level === 0 : sp.level > 0 && sp.level <= ci.max)
         && !have.some((s) => s.ref === sp.id) && !always.some((s) => s.ref === sp.id));
       let q = (A5.sq && A5.sq[key]) || '';
       const items = h('div', { class: 'a5-spell-list' });
@@ -1247,13 +1272,13 @@ import AssistantSteps from '../src/ui/AssistantSteps.svelte';
       const fill = () => {
         items.replaceChildren();
         const words = U.slug(q).split(/[_-]+/).filter(Boolean);
-        const L = list.filter((sp) => sources.matches(sp) && (!words.length || words.every((w) => U.slug(sp.name + ' ' + sp.school + ' ' + D5.srcName(sp.source)).includes(w)))).sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
+        const L = list.filter((sp) => sources.matches(sp) && (!words.length || words.every((w) => U.slug([sp.name, sp.school, sp.source, App.Fontes.label(sp.source), D5.srcName(sp.source)].join(' ')).includes(w)))).sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
         for (const level of [...new Set(L.map((sp) => sp.level))]) {
           const group = h('div', { class: 'a5-spell-level' });
           if (!lvl0) put(group, h('h4', {}, level + 'º nível'));
           const cards = L.filter((sp) => sp.level === level).map((sp) => h('div', { class: 'a5-spell' + (chosen.includes(sp.id) ? ' on' : ''), 'data-spell': sp.id },
             h('label', { class: 'a5-spell-select' }, h('input', { type: 'checkbox', checked: chosen.includes(sp.id), onchange: () => set((s) => { const arr = s.spells[key]; const i = arr.indexOf(sp.id); if (i >= 0) arr.splice(i, 1); else arr.push(sp.id); }) }),
-              h('span', { class: 'a5-spell-text' }, h('b', {}, sp.name), h('small', { class: 'muted' }, sp.school + ' · ' + D5.srcName(sp.source) + (sp.duration && sp.duration.concentration ? ' · Concentração' : '') + (sp.ritual ? ' · Ritual' : '')))), App.Ficha5e.spellBookButton(sp)));
+              h('span', { class: 'a5-spell-text' }, h('b', {}, sp.name), h('small', { class: 'muted source-meta' }, sp.school, sourceChip(sp.source, { nested: true }), (sp.duration && sp.duration.concentration ? 'Concentração' : '') + (sp.ritual ? ' · Ritual' : '')))), App.Ficha5e.spellBookButton(sp)));
           put(group, h('div', { class: 'a5-spell-grid' }, cards));
           put(items, group);
         }

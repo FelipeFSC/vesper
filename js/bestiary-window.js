@@ -18,6 +18,8 @@ export function renderBestiary(w, App, { CR, SIZES, SHORT, sizeText, typeOf, ali
       return;
     }
     const list = B.visible();
+    const openMenu = root.querySelector('.f5-source-menu:not([hidden])');
+    const sourceScroll = openMenu?.scrollTop || 0;
     const keep = root.querySelector('.bst-list'), top = keep ? keep.scrollTop : 0;
     const focus = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.bf : null;
     root.innerHTML = '';
@@ -25,12 +27,11 @@ export function renderBestiary(w, App, { CR, SIZES, SHORT, sizeText, typeOf, ali
     const redraw = () => renderWin(w);
     const sel = (k, opts, v, label) => h('select', { 'data-bf': k, value: v, title: label, onchange: (e) => { F[k] = e.target.value; redraw(); } }, opts.map(([a, b]) => h('option', { value: a }, b)));
     const typeSet = new Set();
-    for (const e of B.list) { const t = e.ty.split(/[ /]/)[0]; if (t) typeSet.add(t); }
+    for (const e of B.available()) { const t = e.ty.split(/[ /]/)[0]; if (t) typeSet.add(t); }
     const types = [['', 'Todos os tipos'], ['npc', 'NPCs']].concat([...typeSet].sort().map((t) => [t, t[0].toUpperCase() + t.slice(1)]));
-    const counts = {};
-    for (const e of B.list) counts[e.s] = (counts[e.s] || 0) + 1;
-    const bookOpts = [['', 'Todos os livros']].concat(Object.keys(counts).sort((a, b) => B.bookName(a).localeCompare(B.bookName(b))).map((s) => [s, `${B.bookName(s)} (${s}) · ${counts[s]}`]));
-    const n = B.coverage(), tot = B.list.length;
+    const sources = App.Fontes.sourceControl(() => B.available().map((e) => ({ source: e.s })), F.book, (value) => { F.book = value; redraw(); });
+    const available = B.available();
+    const n = B.coverage(available), tot = available.length;
     const folder = h('div', { class: 'bst-folder' }, ic('image'),
       h('span', {}, `${n} de ${tot} com imagem (token do 5etools`, B.files.size ? [', pasta ', h('b', {}, B.dirName)] : '', ')'),
       B.needPerm ? h('span', { class: 'muted' }, ' · a pasta precisa de permissão de novo') : null,
@@ -43,7 +44,7 @@ export function renderBestiary(w, App, { CR, SIZES, SHORT, sizeText, typeOf, ali
         : btnI('image', 'Escolher imagens', { class: 'btn small', onclick: () => B.pickFiles() }));
     const filters = h('div', { class: 'bst-filters' },
       h('div', { class: 'search-box' }, ic('search'), h('input', { placeholder: 'Buscar pelo nome…', value: F.q, 'data-bf': 'q', oninput: (e) => { F.q = e.target.value; redraw(); } })),
-      sel('book', bookOpts, F.book, 'Livro'), sel('type', types, F.type, 'Tipo'), sel('cr', CR, F.cr, 'Nível de desafio'), sel('size', SIZES, F.size, 'Tamanho'),
+      sources.element, sel('type', types, F.type, 'Tipo'), sel('cr', CR, F.cr, 'Nível de desafio'), sel('size', SIZES, F.size, 'Tamanho'),
       sel('only', [['', 'Tudo'], ['mine', 'Meu bestiário (' + Object.keys(B.mine).length + ')'], ['noimg', 'Sem imagem']], F.only, 'Mostrar'),
       h('label', { class: 'bst-check', title: 'Esconde as criaturas que foram reimpressas num livro mais novo (por exemplo, o Goblin de 2014 que virou Goblin Warrior em 2024)' },
         h('input', { type: 'checkbox', 'data-bf': 'hideOld', checked: F.hideOld, onchange: (e) => { F.hideOld = e.target.checked; redraw(); } }), 'Esconder versões antigas'));
@@ -56,15 +57,17 @@ export function renderBestiary(w, App, { CR, SIZES, SHORT, sizeText, typeOf, ali
         ondragstart: (ev) => { ev.dataTransfer.setData('text/x-bestiary', it.ref); ev.dataTransfer.effectAllowed = 'copy'; },
       }, B.thumb(e, 36, w.imageUrls, it.mine),
       h('div', { class: 'grow' }, h('div', { class: 'name' }, it.name || e.n),
-        h('div', { class: 'sub' }, e ? `${e.ty || '—'} · ND ${e.cr == null ? '—' : e.cr} · ${e.s}${e.npc ? ' · NPC' : ''}` : 'Meu bestiário'))));
+        h('div', { class: 'sub source-meta' }, e ? [`${e.ty || '—'} · ND ${e.cr == null ? '—' : e.cr}${e.npc ? ' · NPC' : ''}`, App.Fontes.chip(e.s)] : 'Meu bestiário'))));
     }
     if (list.length > 300) ul.append(h('p', { class: 'hint' }, `Mostrando 300 de ${list.length}. Use a busca ou os filtros para achar o resto.`));
     if (!list.length) ul.append(h('p', { class: 'empty' }, F.only === 'mine' ? 'Nada salvo ainda. Na ficha, Configurar → Salvar no meu bestiário.' : 'Nada com esses filtros.'));
-    const cur = list.find((x) => x.ref === F.sel) || (F.sel && B.byKey.get(F.sel) ? { ref: F.sel, e: B.byKey.get(F.sel) } : null);
+    const cur = list.find((x) => x.ref === F.sel) || null;
+    if (!cur) F.sel = null;
     const prev = h('div', { class: 'bst-prev' });
     root.append(folder, filters, h('div', { class: 'bst-body' }, h('div', { class: 'bst-left' }, h('div', { class: 'bst-count muted small-text' }, list.length + ' ' + (list.length === 1 ? 'registro' : 'registros')), ul), prev),
       h('p', { class: 'bst-credit' }, 'Dados e imagens do 5etools, a partir dos livros do próprio usuário.'));
     fillPreview(prev, cur, redraw);
+    if (openMenu) { sources.element.querySelector('button').click(); sources.element.querySelector('.f5-source-menu').scrollTop = sourceScroll; }
     const nl = root.querySelector('.bst-list'); if (nl) nl.scrollTop = top;
     if (focus) { const el = root.querySelector(`[data-bf="${focus}"]`); if (el) { el.focus(); if (el.setSelectionRange && typeof el.value === 'string') try { el.setSelectionRange(el.value.length, el.value.length); } catch { /* */ } } }
   }
@@ -109,7 +112,7 @@ export function renderBestiary(w, App, { CR, SIZES, SHORT, sizeText, typeOf, ali
     box.append(
       h('div', { class: 'bst-head' }, B.thumb(e, 84, w.imageUrls),
         h('div', { class: 'grow' }, h('h3', {}, m.name), h('div', { class: 'muted' }, `${sizeText(m)} ${typeOf(m)}${alignOf(m) ? ', ' + alignOf(m) : ''}`),
-          h('div', { class: 'faint small-text' }, `${B.bookName(m.source)} (${m.source})${m.page ? ', p. ' + m.page : ''}${m.isNpc ? ' · NPC' : ''}`)),
+          h('div', { class: 'faint small-text source-meta' }, App.Fontes.chip(m.source, { detail: true }), m.page != null ? 'p. ' + m.page : null, m.isNpc ? 'NPC' : null)),
         h('div', { class: 'bst-cr' }, h('b', {}, 'ND ' + crText(m.cr).split(' ')[0]), m.hp && m.hp.average != null ? h('span', {}, m.hp.average + ' PV') : null)),
       imgRow, acts, tabBar);
     const pane = h('div', { class: 'bst-pane' });

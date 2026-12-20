@@ -28,7 +28,10 @@ window.addEventListener('load', () => setTimeout(async () => {
     // Filtros
     const setF = async (k, v) => { const el = $(`[data-bf="${k}"]`); el.focus(); if (el.type === 'checkbox') { el.checked = v; el.dispatchEvent(new Event('change')); } else { el.value = v; el.dispatchEvent(new Event(k === 'q' ? 'input' : 'change')); } await W(30); };
     const count = () => Number($('.bst-count').textContent.split(' ')[0]);
-    await setF('book', 'XMM'); const xmm = count(); await setF('book', '');
+    $('.bst-filters .f5-source-filter > button').click();
+    $('.bst-filters .source-clear').click();
+    $('[data-source-filter="XMM"]').click();
+    const xmm = count(); $('.bst-filters .f5-source-reset').click();
     await setF('type', 'npc'); const npc = count(); await setF('type', '');
     await setF('type', 'dragon'); const dragons = count(); await setF('type', '');
     await setF('hideOld', true); const fresh = count(); await setF('hideOld', false);
@@ -37,8 +40,9 @@ window.addEventListener('load', () => setTimeout(async () => {
     ok(document.activeElement && document.activeElement.dataset.bf === 'q', 'busca mantém o foco');
     log.push(`filtros: XMM ${xmm} · NPCs ${npc} · dragões ${dragons} · sem versões antigas ${fresh} de ${total} · ND 17+ ${big} · "goblin warrior": ${gw.join(', ')}`);
     ok(xmm > 400 && npc > 1000 && dragons > 100 && fresh < total && big > 50 && gw.length >= 1, 'filtros');
-    const bookSel = $('[data-bf="book"]'), phb = [...bookSel.options].find((o) => o.value === 'XPHB');
-    log.push('livro no filtro: ' + (phb ? phb.textContent : 'XPHB sem criaturas') + ' · ' + [...bookSel.options].find((o) => o.value === 'MM').textContent);
+    const phb = $('[data-source-filter="XPHB"]'), mm = $('[data-source-filter="MM"]');
+    log.push('livro no filtro: ' + (phb ? phb.parentElement.textContent : 'XPHB sem criaturas') + ' · ' + mm.parentElement.textContent);
+    $('.bst-filters .f5-source-filter > button').click();
 
     // Prévia: Goblin Warrior (XMM)
     $$('.bst-item').find((e) => e.dataset.ref === 'goblin warrior|xmm').click();

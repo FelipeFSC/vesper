@@ -412,6 +412,11 @@
       body: `Ao criar uma ficha de D&D 5e pelo passo a passo, ou ao abrir uma ficha 5e, clique no botão com ícone de <b>livro</b> ao lado da magia. Ele mostra a descrição completa, inclusive o uso em níveis superiores quando houver. Clique fora do painel ou aperte <b>Esc</b> para fechá-lo. O botão não escolhe nem prepara a magia. Os títulos das características usam a cor da origem: classe em amarelo-alaranjado, subclasse em azul, espécie em verde, antecedente em marrom e talento em vermelho.` },
     { ch: 'Fim', title: 'Veja as ilustrações do personagem',
       body: `No passo a passo de D&D 5e, navegue pelas subclasses com as setas da faixa de cartões ilustrados. Clique no botão com ícone de <b>imagem</b> no fundo da descrição da classe, subclasse, espécie ou antecedente. A janela mostra a ilustração inteira e o crédito do artista, quando informado. Feche pelo X, clicando fora ou apertando <b>Esc</b>.` },
+    { ch: 'Fim', title: 'Escolha as fontes de conteúdo',
+      body: 'Em <b>Configurações → Fontes de Conteúdo</b>, no menu inicial, marque as caixas dos livros por edição e grupo. A mesma opção está no painel Mesa. Cada livro apresenta o nome completo e a sigla colorida. As fontes habilitadas definem as novas escolhas na biblioteca, no assistente, nas fichas e no bestiário.',
+      task: 'Abra Fontes de Conteúdo, experimente a seleção e feche a janela.',
+      spot: el('#table-sources'), enter: () => { App.UI.showTab('table'); T.base.sourcesOpened = false; },
+      done: () => { if (document.querySelector('.source-settings-back')) T.base.sourcesOpened = true; return T.base.sourcesOpened && !document.querySelector('.source-settings-back'); } },
     { ch: 'Fim', title: 'Pronto',
       body: `Você já sabe usar:
         <ul><li>Tokens, painel e PV rápido</li><li>Ataque com alcance, alvo e dano automático</li><li>Magia em área com resistência e custo</li>

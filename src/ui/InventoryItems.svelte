@@ -1,8 +1,10 @@
 <script lang="ts">
+  import { mountSourceChip } from '../../js/fontes.js';
   interface Item {
     key: string;
     ref: string;
     name: string;
+    source: string;
     armor: string | null;
     equipped: boolean;
     attuned: boolean | null;
@@ -30,6 +32,7 @@
           onchange={(event) => row.changeEquipped(event.currentTarget.checked)} />
         <button type="button" class="f5-link f5-item-name grow" aria-expanded={!!row.details} onclick={row.toggle}>
           {row.name}{#if row.armor}<small class="muted"> CA {row.armor}</small>{/if}
+          <span use:mountSourceChip={row.source}></span>
         </button>
         {#if row.attuned !== null}
           <label class="check-row small-text" title="Sintonizado">

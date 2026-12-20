@@ -16,7 +16,7 @@ window.addEventListener('load', () => setTimeout(async () => {
   const cat = async (c) => { $(`.cd-cat[data-cat="${c}"]`).click(); await W(60); };
   const open = async (name, src) => {
     const list = $('#cd-list');
-    const find = () => items().find((row) => row.querySelector('b').textContent === name && (!src || row.querySelector('.cd-src').textContent === src));
+    const find = () => items().find((row) => row.querySelector('b').textContent === name && (!src || row.querySelector('.cd-src').textContent === App.Fontes.label(src)));
     let row = find();
     if (!row) {
       list.scrollTop = 0;
@@ -323,7 +323,7 @@ window.addEventListener('load', () => setTimeout(async () => {
     ok($('[data-f="ab-0-weights"]') && $('[data-f="ab-0-weights"]').value === '2, 1', 'pesos no editor');
     $('[data-act="open-feat"]').click(); await W(120);
     ok(C.tab === 'feats' && C.sel.feats === 'magic-initiate-xphb', 'abrir o talento pelo antecedente');
-    const back = $$('.cd-linklist .cd-base').find((b) => /^Acolyte/.test(b.textContent) && /XPHB/.test(b.textContent));
+    const back = $$('.cd-linklist .cd-base').find((b) => /^Acolyte/.test(b.textContent) && b.querySelector('[data-source-chip="XPHB"]'));
     ok(back, 'talento mostra os antecedentes que o dão');
     log.push('Magic Initiate ← antecedentes: ' + $$('.cd-linklist .cd-base').length + ' (' + $$('.cd-linklist .cd-base span').slice(0, 4).map((x) => x.textContent).join(', ') + '…)');
     back.click(); await W(120);

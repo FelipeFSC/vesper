@@ -81,7 +81,9 @@ import { binaryAsset, ImageUrls, setAsset } from '../src/services/image-assets.t
     const list = (App.BESTIARY5E_BOOKS || {})[e.s] || [];
     return list.find((m) => (m.name + '|' + m.source).toLowerCase() === e.k) || null;
   };
-  B.bookName = (s) => (B.books[s] ? B.books[s].name : s);
+  B.bookName = (s) => App.Fontes.registry.lookup(s)?.name || B.books[s]?.name || s;
+  B.available = () => B.list.filter((entry) => App.Fontes.isEnabled(entry.s));
+  const monsterEdition = (m) => m.edition === 'one' ? '2024' : m.edition === 'classic' ? '2014' : App.Fontes.registry.lookup(m.source)?.edition === '5.5e' ? '2024' : '2014';
 
   // ---------- Nome do arquivo ↔ criatura (pasta local) ----------
   const sortKey = (s) => s.split('_').filter(Boolean).sort().join('_');
@@ -164,7 +166,7 @@ import { binaryAsset, ImageUrls, setAsset } from '../src/services/image-assets.t
     if (e.tok) return { url: e.tok, how: 'token' };
     return null;
   };
-  B.coverage = () => B.list.filter((e) => B.imageOf(e)).length;
+  B.coverage = (list = B.list) => list.filter((e) => B.imageOf(e)).length;
   B.link = async function (k, path) { if (path) B.links[k] = path; else delete B.links[k]; await kv('links', B.links); B.emit(); };
   B.file = async (path) => { const hd = B.files.get(path); try { return hd ? await hd.getFile() : null; } catch { return null; } };
   B.showFileImage = async function (img, path, urls) {
@@ -444,7 +446,7 @@ import { binaryAsset, ImageUrls, setAsset } from '../src/services/image-assets.t
       text: br(plain(sc.headerEntries || [])), footer: br(plain(sc.footerEntries || [])), groups };
   }
   B.toNpc = function (m) {
-    const ed = /^X/.test(String(m.source || '')) ? '2024' : '2014';
+    const ed = monsterEdition(m);
     const sp = m.speed || {};
     const speed = {};
     for (const k of ['walk', 'fly', 'swim', 'climb', 'burrow']) if (sp[k] != null) speed[k] = ftM(typeof sp[k] === 'object' ? sp[k].number : sp[k]);
@@ -483,7 +485,7 @@ import { binaryAsset, ImageUrls, setAsset } from '../src/services/image-assets.t
       darkvision: dv ? Math.round(Number(dv[1]) / 5) : 0, hpDice: m.hp && m.hp.formula ? m.hp.formula.replace(/\s+/g, '') : null,
       imgStyle: 'token', source: '5etools', bestiaryId: (m.name + '|' + m.source).toLowerCase(), dados5e: JSON.parse(JSON.stringify(m)),
     };
-    const d = R.blank(/^X/.test(String(m.source || '')) ? '2024' : '2014');
+    const d = R.blank(monsterEdition(m));
     for (const k of SHORT) d.abil[k] = m[k] != null ? Number(m[k]) : 10;
     d.npc = B.toNpc(m);
     d.tamanho = d.npc.size;
@@ -551,6 +553,7 @@ import { binaryAsset, ImageUrls, setAsset } from '../src/services/image-assets.t
     if (!mine && !e) return null;
     const found = Object.values(st.actors).find((a) => (mine ? a.mineId === ref.slice(5) : a.bestiaryId === ref && !a.mineId));
     if (found) return found.id;
+    if (e && !App.Fontes.isEnabled(e.s)) throw new Error('A fonte desta criatura está desabilitada.');
     let a;
     if (mine) {
       a = U.clone(mine.actor);
@@ -598,11 +601,14 @@ import { binaryAsset, ImageUrls, setAsset } from '../src/services/image-assets.t
     const q = U.slug(F.q);
     const mine = Object.entries(B.mine).map(([id, m]) => ({ ref: 'mine:' + id, mine: m, name: m.actor.name, kind: m.actor.kind }));
     if (F.only === 'mine') return mine.filter((m) => !q || U.slug(m.name).includes(q));
-    let L = B.list;
+    let L = B.available();
     if (q) L = L.filter((e) => U.slug(e.n).includes(q) || (e.ali || []).some((a) => U.slug(a).includes(q)));
     if (F.type) L = L.filter((e) => (F.type === 'npc' ? e.npc : e.ty.split(/[ /]/).includes(F.type) || e.ty === F.type));
     if (F.size) L = L.filter((e) => e.sz.split('/').includes(F.size));
-    if (F.book) L = L.filter((e) => e.s === F.book);
+    if (F.book != null && F.book !== '') {
+      const selected = new Set((Array.isArray(F.book) ? F.book : [F.book]).map(App.Fontes.registry.canonical));
+      L = L.filter((e) => selected.has(App.Fontes.registry.canonical(e.s)));
+    }
     if (F.cr) { const [a, b] = F.cr.split('-').map(Number); L = L.filter((e) => e.crn != null && e.crn >= a && e.crn <= b); }
     if (F.hideOld) L = L.filter((e) => !e.rep);
     if (F.only === 'noimg') L = L.filter((e) => !B.imageOf(e));
@@ -642,7 +648,8 @@ import { binaryAsset, ImageUrls, setAsset } from '../src/services/image-assets.t
       const draw = () => renderBestiary(w, App, { CR, SIZES, SHORT, sizeText, typeOf, alignOf, crText, lines, units, clean, sign, mod, sections, text, renderEntries });
       if (!w.off) {
         const unsubscribe = B.on(draw);
-        w.off = () => { unsubscribe(); w.imageUrls.clear(); };
+        const offSources = App.Fontes.subscribe(() => { F.book = App.Fontes.clearDisabled(F.book); draw(); });
+        w.off = () => { unsubscribe(); offSources(); w.imageUrls.clear(); };
       }
       draw();
     } catch (err) {
