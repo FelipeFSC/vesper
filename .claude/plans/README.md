@@ -109,3 +109,20 @@ A partir da versão 1.0, **cada tarefa começa com um plano** nesta pasta. O usu
 | 83 | [Cor da ficha no chat](83-cor-da-ficha-no-chat.md) | Implementado (testes do usuário) |
 | 84 | [Assistente de personagem mais visual, com imagens e ficha completa no Resumo](84-assistente-de-personagem-visual.md) | Implementado (testes do usuário) |
 | 85 | [Avisos com a modal do sistema](85-avisos-com-a-modal-do-sistema.md) | Implementado (testes do usuário) |
+| 86 | [Biblioteca de Conteúdos no menu principal](86-biblioteca-de-conteudos.md) | Concluído |
+| 87 | [Ilustrações originais e visualização de imagens no assistente](87-ilustracoes-originais-do-assistente.md) | Concluído |
+| 88 | [Arte nas seleções de antecedentes](88-imagens-nas-selecoes-de-antecedentes.md) | Concluído |
+| 89 | [Arte nas seleções de classes e espécies](89-arte-nas-selecoes-de-classes-e-especies.md) | Concluído |
+| 90 | [Faixa panorâmica de subclasses](90-faixa-panoramica-de-subclasses.md) | Concluído |
+| 91 | [Formatação das características no assistente e na ficha](91-formatacao-de-caracteristicas.md) | Concluído |
+| 92 | [Classificação e seleção de fontes de conteúdo](92-fontes-de-conteudo.md) | Concluído |
+| 93 | [Chips de fontes de publicação](93-chips-de-fontes.md) | Concluído (com correção das seleções) |
+| 94 | [Formatação das descrições](94-formatacao-das-descricoes.md) | Concluído |
+| 95 | [Correção do filtro de edição das fontes](95-filtro-edicao-das-fontes.md) | Concluído |
+| 96 | [Regras da Casa na criação de personagem](96-regras-da-casa.md) | Concluído |
+| 97 | [Grade inicial de espécies e antecedentes](97-grade-de-especies-e-antecedentes.md) | Concluído |
+| 98 | [Cor das unidades de medida e progressão de conjuração](98-cor-das-unidades-de-medida.md) | Concluído |
+| 99 | [Organização das Regras da Casa](99-organizacao-das-regras-da-casa.md) | Concluído |
+| 100 | [Bugigangas e equipamento mágico inicial](100-bugigangas-e-equipamento-magico-inicial.md) | Concluído |
+| 101 | [Ajustes na etapa Equipamento](101-selecao-de-equipamento-inicial.md) | Concluído |
+| 102 | [Melhorias na seleção de talentos, equipamentos e magias](102-melhorias-selecao-personagem.md) | Concluído |

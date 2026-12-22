@@ -632,25 +632,27 @@ import { binaryAssets, encodeAssets, ImageUrls, referencedAssets, setAsset } fro
     const BS = App.Bestiary;
     const back = h('div', { class: 'modal-back' });
     const imageUrls = new ImageUrls();
-    const close = () => { back.remove(); imageUrls.clear(); };
+    const close = () => { offSources(); back.remove(); imageUrls.clear(); };
     const list = h('div', { class: 'bst-list fp-bst-list' }, h('p', { class: 'muted' }, 'Abrindo o bestiário…'));
     let q = '';
+    const sources = App.Fontes.sourceControl(() => BS.available().map((entry) => ({ source: entry.s })), null, () => fill());
+    const offSources = App.Fontes.subscribe(() => { sources.refresh(); fill(); });
     const fill = () => {
       list.innerHTML = '';
       imageUrls.clear();
       const s = U.slug(q);
       if (!BS.list.length) { list.append(h('p', { class: 'empty' }, 'Bestiário vazio. Na pasta do Vésper, rode: node tools/importar-5etools.mjs')); return; }
-      const L = BS.list.filter((e) => !s || U.slug(e.n).includes(s) || (e.ali || []).some((x) => U.slug(x).includes(s))).slice(0, 200);
+      const L = BS.available().filter((e) => sources.matches({ source: e.s }) && (!s || U.slug(e.n).includes(s) || (e.ali || []).some((x) => U.slug(x).includes(s)))).slice(0, 200);
       if (!L.length) list.append(h('p', { class: 'empty' }, 'Nada com esse nome.'));
       for (const e of L) list.append(h('button', { class: 'bst-item fp-bst-item', onclick: () => { close(); F.fromEntry(e); } },
-        BS.thumb(e, 34, imageUrls), h('div', { class: 'grow' }, h('div', { class: 'name' }, e.n), h('div', { class: 'sub' }, `${e.ty || '—'} · ND ${e.cr == null ? '—' : e.cr} · ${BS.bookName(e.s)} (${e.s})`))));
+        BS.thumb(e, 34, imageUrls), h('div', { class: 'grow' }, h('div', { class: 'name' }, e.n), h('div', { class: 'sub source-meta' }, `${e.ty || '—'} · ND ${e.cr == null ? '—' : e.cr}`, App.Fontes.chip(e.s, { nested: true })))));
     };
     const box = h('div', { class: 'modal fp-bst-modal' },
       h('div', { class: 'win-head' }, ic('book-open'), h('span', { class: 'win-title' }, 'A partir do bestiário'), iconBtn('x', 'Fechar', close)),
       h('div', { class: 'win-body' },
         h('p', { class: 'hint' }, 'Escolha uma criatura ou um NPC. Ela vira uma ficha nova aqui, com o token, os atributos, o PV e a ficha completa nas notas.'),
         h('div', { class: 'search-box' }, ic('search'), h('input', { placeholder: 'Buscar pelo nome…', 'data-f': 'bst-busca', oninput: (ev) => { q = ev.target.value; fill(); } })),
-        list));
+        sources.element, list));
     back.append(box);
     back.addEventListener('pointerdown', (ev) => { if (ev.target === back) close(); });
     document.body.append(back);
@@ -659,6 +661,7 @@ import { binaryAssets, encodeAssets, ImageUrls, referencedAssets, setAsset } fro
   }
   F.fromBestiary = fromBestiary;
   F.fromEntry = async function (e) {
+    if (!App.Fontes.isEnabled(e.s)) { U.toast('A fonte desta criatura está desabilitada.', 'error'); return null; }
     const BS = App.Bestiary, m = await BS.full(e);
     if (!m) { U.toast('Não achei ' + e.n + ' no arquivo do livro.', 'error'); return null; }
     const a = BS.toActor(m, e);
@@ -752,6 +755,7 @@ import { binaryAssets, encodeAssets, ImageUrls, referencedAssets, setAsset } fro
     document.title = (cur() ? cur().name + ' · ' : '') + 'Vésper · Criar ficha';
   }
   F.render = render;
+  App.Fontes.subscribe(() => { if (cur()) render(); });
 
   async function boot() {
     document.querySelectorAll('[data-icon]').forEach((el) => { el.innerHTML = App.Icons.svg(el.dataset.icon); });

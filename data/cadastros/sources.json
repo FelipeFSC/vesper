@@ -1,0 +1,1474 @@
+[
+  {
+    "source": "PHB",
+    "id": "PHB",
+    "name": "Player's Handbook (2014)",
+    "published": "2014-08-19",
+    "group": "core",
+    "edition": "5e"
+  },
+  {
+    "source": "MM",
+    "id": "MM",
+    "name": "Monster Manual (2014)",
+    "published": "2014-09-30",
+    "group": "core",
+    "edition": "5e"
+  },
+  {
+    "source": "DMG",
+    "id": "DMG",
+    "name": "Dungeon Master's Guide (2014)",
+    "published": "2014-12-09",
+    "group": "core",
+    "edition": "5e"
+  },
+  {
+    "source": "Screen",
+    "id": "Screen",
+    "name": "Dungeon Master's Screen",
+    "published": "2015-01-20",
+    "group": "screen",
+    "edition": "5e"
+  },
+  {
+    "source": "SCAG",
+    "id": "SCAG",
+    "name": "Sword Coast Adventurer's Guide",
+    "published": "2015-11-03",
+    "group": "setting",
+    "edition": "5e"
+  },
+  {
+    "source": "PSZ",
+    "id": "PS-Z",
+    "name": "Plane Shift: Zendikar",
+    "published": "2016-04-27",
+    "group": "setting-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "PSI",
+    "id": "PS-I",
+    "name": "Plane Shift: Innistrad",
+    "published": "2016-07-12",
+    "group": "setting-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "AL",
+    "id": "AL",
+    "name": "Adventurers League",
+    "published": "2016-08-26",
+    "group": "organized-play",
+    "edition": "5e"
+  },
+  {
+    "source": "VGM",
+    "id": "VGM",
+    "name": "Volo's Guide to Monsters",
+    "published": "2016-11-15",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "PSK",
+    "id": "PS-K",
+    "name": "Plane Shift: Kaladesh",
+    "published": "2017-02-16",
+    "group": "setting-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "PSA",
+    "id": "PS-A",
+    "name": "Plane Shift: Amonkhet",
+    "published": "2017-07-06",
+    "group": "setting-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "OGA",
+    "id": "OGA",
+    "name": "One Grung Above",
+    "published": "2017-10-11",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "XGE",
+    "id": "XGE",
+    "name": "Xanathar's Guide to Everything",
+    "published": "2017-11-21",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "PSX",
+    "id": "PS-X",
+    "name": "Plane Shift: Ixalan",
+    "published": "2018-01-09",
+    "group": "setting-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "MTF",
+    "id": "MTF",
+    "name": "Mordenkainen's Tome of Foes",
+    "published": "2018-05-29",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "PSD",
+    "id": "PS-D",
+    "name": "Plane Shift: Dominaria",
+    "published": "2018-07-31",
+    "group": "setting-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "GGR",
+    "id": "GGR",
+    "name": "Guildmasters' Guide to Ravnica",
+    "published": "2018-11-20",
+    "group": "setting",
+    "edition": "5e"
+  },
+  {
+    "source": "SAC",
+    "id": "SAC",
+    "name": "Sage Advice Compendium (2014)",
+    "published": "2019-01-31",
+    "group": "other",
+    "edition": "5e"
+  },
+  {
+    "source": "AI",
+    "id": "AI",
+    "name": "Acquisitions Incorporated",
+    "published": "2019-06-18",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "AWM",
+    "id": "AWM",
+    "name": "Adventure with Muk",
+    "published": "2019-11-12",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "RMR",
+    "id": "RMR",
+    "name": "Dungeons & Dragons vs. Rick and Morty: Basic Rules",
+    "published": "2019-11-19",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "ERLW",
+    "id": "ERLW",
+    "name": "Eberron: Rising from the Last War",
+    "published": "2019-11-19",
+    "group": "setting",
+    "edition": "5e"
+  },
+  {
+    "source": "EGW",
+    "id": "EGW",
+    "name": "Explorer's Guide to Wildemount",
+    "published": "2020-03-17",
+    "group": "setting",
+    "edition": "5e"
+  },
+  {
+    "source": "MOT",
+    "id": "MOT",
+    "name": "Mythic Odysseys of Theros",
+    "published": "2020-06-02",
+    "group": "setting",
+    "edition": "5e"
+  },
+  {
+    "source": "ScreenDungeonKit",
+    "id": "ScreenDungeonKit",
+    "name": "Dungeon Master's Screen: Dungeon Kit",
+    "published": "2020-09-21",
+    "group": "screen",
+    "edition": "5e"
+  },
+  {
+    "source": "HF",
+    "id": "HF",
+    "name": "Heroes' Feast",
+    "published": "2020-10-27",
+    "group": "recipe",
+    "edition": "5e"
+  },
+  {
+    "source": "ScreenWildernessKit",
+    "id": "ScreenWildernessKit",
+    "name": "Dungeon Master's Screen: Wilderness Kit",
+    "published": "2020-11-17",
+    "group": "screen",
+    "edition": "5e"
+  },
+  {
+    "source": "TCE",
+    "id": "TCE",
+    "name": "Tasha's Cauldron of Everything",
+    "published": "2020-11-17",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "MGELFT",
+    "id": "MGELFT",
+    "name": "Muk's Guide to Everything He Learned From Tasha",
+    "published": "2020-12-01",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "VRGR",
+    "id": "VRGR",
+    "name": "Van Richten's Guide to Ravenloft",
+    "published": "2021-05-18",
+    "group": "setting",
+    "edition": "5e"
+  },
+  {
+    "source": "DoD",
+    "id": "DoD",
+    "name": "Domains of Delight",
+    "published": "2021-09-21",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "MaBJoV",
+    "id": "MaBJoV",
+    "name": "Minsc and Boo's Journal of Villainy",
+    "published": "2021-10-05",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "FTD",
+    "id": "FTD",
+    "name": "Fizban's Treasury of Dragons",
+    "published": "2021-10-26",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "SCC",
+    "id": "SCC",
+    "name": "Strixhaven: A Curriculum of Chaos",
+    "published": "2021-12-07",
+    "group": "setting",
+    "edition": "5e"
+  },
+  {
+    "source": "MPMM",
+    "id": "MPMM",
+    "name": "Mordenkainen Presents: Monsters of the Multiverse",
+    "published": "2022-01-25",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "MCV1SC",
+    "id": "MCV1SC",
+    "name": "Monstrous Compendium Volume 1: Spelljammer Creatures",
+    "published": "2022-04-21",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "TD",
+    "id": "TD",
+    "name": "Tarot Deck",
+    "published": "2022-05-24",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "ScreenSpelljammer",
+    "id": "ScreenSpelljammer",
+    "name": "Dungeon Master's Screen: Spelljammer",
+    "published": "2022-08-16",
+    "group": "screen",
+    "edition": "5e"
+  },
+  {
+    "source": "AAG",
+    "id": "AAG",
+    "name": "Astral Adventurer's Guide",
+    "published": "2022-08-16",
+    "group": "setting",
+    "edition": "5e"
+  },
+  {
+    "source": "BAM",
+    "id": "BAM",
+    "name": "Boo's Astral Menagerie",
+    "published": "2022-08-16",
+    "group": "setting",
+    "edition": "5e"
+  },
+  {
+    "source": "HAT-TG",
+    "id": "HAT-TG",
+    "name": "Thieves' Gallery",
+    "published": "2023-03-06",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "BGG",
+    "id": "BGG",
+    "name": "Bigby Presents: Glory of the Giants",
+    "published": "2023-08-15",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "MCV4EC",
+    "id": "MCV4EC",
+    "name": "Monstrous Compendium Volume 4: Eldraine Creatures",
+    "published": "2023-09-21",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "MPP",
+    "id": "MPP",
+    "name": "Morte's Planar Parade",
+    "published": "2023-10-07",
+    "group": "setting",
+    "edition": "5e"
+  },
+  {
+    "source": "SatO",
+    "id": "SatO",
+    "name": "Sigil and the Outlands",
+    "published": "2023-10-07",
+    "group": "setting",
+    "edition": "5e"
+  },
+  {
+    "source": "AATM",
+    "id": "AATM",
+    "name": "Adventure Atlas: The Mortuary",
+    "published": "2023-10-17",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "HFFotM",
+    "id": "HFFotM",
+    "name": "Heroes' Feast Flavors of the Multiverse",
+    "published": "2023-11-07",
+    "group": "recipe",
+    "edition": "5e"
+  },
+  {
+    "source": "BMT",
+    "id": "BMT",
+    "name": "The Book of Many Things",
+    "published": "2023-11-14",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "DMTCRG",
+    "id": "DMTCRG",
+    "name": "The Deck of Many Things: Card Reference Guide",
+    "published": "2023-11-14",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "PaF",
+    "id": "PaF",
+    "name": "Puncheons and Flagons",
+    "published": "2024-08-27",
+    "group": "recipe",
+    "edition": "5e"
+  },
+  {
+    "source": "XPHB",
+    "id": "XPHB",
+    "name": "Player's Handbook (2024)",
+    "published": "2024-09-17",
+    "group": "core",
+    "edition": "5.5e"
+  },
+  {
+    "source": "XDMG",
+    "id": "XDMG",
+    "name": "Dungeon Master's Guide (2024)",
+    "published": "2024-11-12",
+    "group": "core",
+    "edition": "5.5e"
+  },
+  {
+    "source": "XScreen",
+    "id": "XScreen",
+    "name": "Dungeon Master's Screen (2024)",
+    "published": "2024-11-12",
+    "group": "screen",
+    "edition": "5.5e"
+  },
+  {
+    "source": "XMM",
+    "id": "XMM",
+    "name": "Monster Manual (2025)",
+    "published": "2025-02-18",
+    "group": "core",
+    "edition": "5.5e"
+  },
+  {
+    "source": "XSAC",
+    "id": "XSAC",
+    "name": "Sage Advice Compendium (2025)",
+    "published": "2025-04-30",
+    "group": "other",
+    "edition": "5.5e"
+  },
+  {
+    "source": "ABH",
+    "id": "ABH",
+    "name": "Astarion's Book of Hungers",
+    "published": "2025-11-11",
+    "group": "supplement-alt",
+    "edition": "5.5e"
+  },
+  {
+    "source": "FRAiF",
+    "id": "FRAiF",
+    "name": "Forgotten Realms: Adventures in Faerûn",
+    "published": "2025-11-11",
+    "group": "setting",
+    "edition": "5.5e"
+  },
+  {
+    "source": "FRHoF",
+    "id": "FRHoF",
+    "name": "Forgotten Realms: Heroes of Faerûn",
+    "published": "2025-11-11",
+    "group": "setting",
+    "edition": "5.5e"
+  },
+  {
+    "source": "NF",
+    "id": "NF",
+    "name": "Netheril's Fall",
+    "published": "2025-11-11",
+    "group": "setting-alt",
+    "edition": "5.5e"
+  },
+  {
+    "source": "LFL",
+    "id": "LFL",
+    "name": "Lorwyn: First Light",
+    "published": "2025-11-18",
+    "group": "setting-alt",
+    "edition": "5.5e"
+  },
+  {
+    "source": "EFA",
+    "id": "EFA",
+    "name": "Eberron: Forge of the Artificer",
+    "published": "2025-12-09",
+    "group": "setting",
+    "edition": "5.5e"
+  },
+  {
+    "source": "CaBoMP",
+    "id": "CaBoMP",
+    "name": "Crochet: A Book of Many Patterns",
+    "published": "2026-03-31",
+    "group": "homecraft",
+    "edition": "5.5e"
+  },
+  {
+    "source": "XScreenRHW",
+    "id": "XScreenRHW",
+    "name": "Dungeon Master's Screen; Ravenloft: The Horrors Within",
+    "published": "2026-06-16",
+    "group": "screen",
+    "edition": "5.5e"
+  },
+  {
+    "source": "RHW",
+    "id": "RHW",
+    "name": "Ravenloft: The Horrors Within",
+    "published": "2026-06-16",
+    "group": "setting",
+    "edition": "5.5e"
+  },
+  {
+    "source": "AU",
+    "id": "AU",
+    "name": "Arcana Unleashed",
+    "published": "2026-09-15",
+    "group": "supplement",
+    "edition": "5.5e"
+  },
+  {
+    "source": "HFLotT",
+    "id": "HFLotT",
+    "name": "Heroes' Feast Legends of the Table",
+    "published": "2026-09-15",
+    "group": "recipe",
+    "edition": "5.5e"
+  },
+  {
+    "source": "PL",
+    "id": "PL",
+    "name": "Project_Lamordia",
+    "published": "2026-10-13",
+    "group": "supplement-alt",
+    "edition": "5.5e"
+  },
+  {
+    "source": "XScreenWoW",
+    "id": "XScreenWoW",
+    "name": "Dungeon Master's Screen: World of Warcraft",
+    "published": "2026-11-17",
+    "group": "screen",
+    "edition": "5.5e"
+  },
+  {
+    "source": "WoW",
+    "id": "WoW",
+    "name": "World of Warcraft",
+    "published": "2026-11-17",
+    "group": "setting",
+    "edition": "5.5e"
+  },
+  {
+    "source": "LMoP",
+    "id": "LMoP",
+    "name": "Lost Mine of Phandelver",
+    "published": "2014-07-15",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "HotDQ",
+    "id": "HotDQ",
+    "name": "Hoard of the Dragon Queen",
+    "published": "2014-08-19",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "RoT",
+    "id": "RoT",
+    "name": "Rise of Tiamat",
+    "published": "2014-11-04",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "PotA",
+    "id": "PotA",
+    "name": "Princes of the Apocalypse",
+    "published": "2015-04-07",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "OotA",
+    "id": "OotA",
+    "name": "Out of the Abyss",
+    "published": "2015-09-15",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "CoS",
+    "id": "CoS",
+    "name": "Curse of Strahd",
+    "published": "2016-03-15",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "SKT",
+    "id": "SKT",
+    "name": "Storm King's Thunder",
+    "published": "2016-09-06",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "TftYP-TSC",
+    "id": "TftYP-TSC",
+    "name": "Tales from the Yawning Portal: The Sunless Citadel",
+    "published": "2017-03-24",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "TftYP-TFoF",
+    "id": "TftYP-TFoF",
+    "name": "Tales from the Yawning Portal: The Forge of Fury",
+    "published": "2017-03-24",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "TftYP-THSoT",
+    "id": "TftYP-THSoT",
+    "name": "Tales from the Yawning Portal: The Hidden Shrine of Tamoachan",
+    "published": "2017-03-24",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "TftYP-WPM",
+    "id": "TftYP-WPM",
+    "name": "Tales from the Yawning Portal: White Plume Mountain",
+    "published": "2017-03-24",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "TftYP-DiT",
+    "id": "TftYP-DiT",
+    "name": "Tales from the Yawning Portal: Dead in Thay",
+    "published": "2017-03-24",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "TftYP-AtG",
+    "id": "TftYP-AtG",
+    "name": "Tales from the Yawning Portal: Against the Giants",
+    "published": "2017-03-24",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "TftYP-ToH",
+    "id": "TftYP-ToH",
+    "name": "Tales from the Yawning Portal: Tomb of Horrors",
+    "published": "2017-03-24",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "ToA",
+    "id": "ToA",
+    "name": "Tomb of Annihilation",
+    "published": "2017-09-19",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "TTP",
+    "id": "TTP",
+    "name": "The Tortle Package",
+    "published": "2017-11-03",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "TLK",
+    "id": "TLK",
+    "name": "The Lost Kenku",
+    "published": "2017-11-28",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "XMtS",
+    "id": "XMtS",
+    "name": "X Marks the Spot",
+    "published": "2017-12-11",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "WDH",
+    "id": "WDH",
+    "name": "Waterdeep: Dragon Heist",
+    "published": "2018-09-18",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "LLK",
+    "id": "LLK",
+    "name": "Lost Laboratory of Kwalish",
+    "published": "2018-11-10",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "WDMM",
+    "id": "WDMM",
+    "name": "Waterdeep: Dungeon of the Mad Mage",
+    "published": "2018-11-13",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "KKW",
+    "id": "KKW",
+    "name": "Krenko's Way",
+    "published": "2018-11-20",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "AZfyT",
+    "id": "AZfyT",
+    "name": "A Zib for Your Thoughts",
+    "published": "2019-03-05",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "GoS",
+    "id": "GoS",
+    "name": "Ghosts of Saltmarsh",
+    "published": "2019-05-21",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "HftT",
+    "id": "HftT",
+    "name": "Hunt for the Thessalhydra",
+    "published": "2019-05-21",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "OoW",
+    "id": "OoW",
+    "name": "The Orrery of the Wanderer",
+    "published": "2019-06-18",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "DIP",
+    "id": "DIP",
+    "name": "Essentials Kit: Dragon of Icespire Peak",
+    "published": "2019-06-24",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "SLW",
+    "id": "SLW",
+    "name": "Essentials Kit: Storm Lord's Wrath",
+    "published": "2019-09-03",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "SDW",
+    "id": "SDW",
+    "name": "Essentials Kit: Sleeping Dragon's Wake",
+    "published": "2019-09-03",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "DC",
+    "id": "DC",
+    "name": "Essentials Kit: Divine Contention",
+    "published": "2019-09-03",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "BGDIA",
+    "id": "BGDIA",
+    "name": "Baldur's Gate: Descent Into Avernus",
+    "published": "2019-09-18",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "LR",
+    "id": "LR",
+    "name": "Locathah Rising",
+    "published": "2019-09-19",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "IMR",
+    "id": "IMR",
+    "name": "Infernal Machine Rebuild",
+    "published": "2019-11-12",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "EFR",
+    "id": "EFR",
+    "name": "Eberron: Forgotten Relics",
+    "published": "2019-11-19",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "RMBRE",
+    "id": "RMBRE",
+    "name": "The Lost Dungeon of Rickedness: Big Rick Energy",
+    "published": "2019-11-19",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "ToR",
+    "id": "ToR",
+    "name": "Wildemount: Tide of Retribution",
+    "published": "2020-03-17",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "DD",
+    "id": "DD",
+    "name": "Wildemount: Dangerous Designs",
+    "published": "2020-03-17",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "FS",
+    "id": "FS",
+    "name": "Wildemount: Frozen Sick",
+    "published": "2020-03-17",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "US",
+    "id": "US",
+    "name": "Wildemount: Unwelcome Spirits",
+    "published": "2020-03-17",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "IDRotF",
+    "id": "IDRotF",
+    "name": "Icewind Dale: Rime of the Frostmaiden",
+    "published": "2020-09-15",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "CM",
+    "id": "CM",
+    "name": "Candlekeep Mysteries",
+    "published": "2021-03-16",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "HoL",
+    "id": "HoL",
+    "name": "Ravenloft: The House of Lament",
+    "published": "2021-05-18",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "RtG",
+    "id": "RtG",
+    "name": "Return to the Glory",
+    "published": "2021-05-21",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "AitFR-ISF",
+    "id": "AitFR-ISF",
+    "name": "Adventures in the Forgotten Realms: In Scarlet Flames",
+    "published": "2021-06-30",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "AitFR-THP",
+    "id": "AitFR-THP",
+    "name": "Adventures in the Forgotten Realms: The Hidden Page",
+    "published": "2021-07-07",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "AitFR-AVT",
+    "id": "AitFR-AVT",
+    "name": "Adventures in the Forgotten Realms: A Verdant Tomb",
+    "published": "2021-07-14",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "AitFR-DN",
+    "id": "AitFR-DN",
+    "name": "Adventures in the Forgotten Realms: Deepest Night",
+    "published": "2021-07-21",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "AitFR-FCD",
+    "id": "AitFR-FCD",
+    "name": "Adventures in the Forgotten Realms: From Cyan Depths",
+    "published": "2021-07-28",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "NRH-TCMC",
+    "id": "NRH-TCMC",
+    "name": "NERDS Restoring Harmony: The Candy Mountain Caper",
+    "published": "2021-09-01",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "NRH-AVitW",
+    "id": "NRH-AVitW",
+    "name": "NERDS Restoring Harmony: A Voice in the Wilderness",
+    "published": "2021-09-01",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "NRH-ASS",
+    "id": "NRH-ASS",
+    "name": "NERDS Restoring Harmony: A Sticky Situation",
+    "published": "2021-09-01",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "NRH-CoI",
+    "id": "NRH-CoI",
+    "name": "NERDS Restoring Harmony: Circus of Illusion",
+    "published": "2021-09-01",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "NRH-TLT",
+    "id": "NRH-TLT",
+    "name": "NERDS Restoring Harmony: The Lost Tomb",
+    "published": "2021-09-01",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "NRH-AWoL",
+    "id": "NRH-AWoL",
+    "name": "NERDS Restoring Harmony: A Web of Lies",
+    "published": "2021-09-01",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "NRH-AT",
+    "id": "NRH-AT",
+    "name": "NERDS Restoring Harmony: Adventure Together",
+    "published": "2021-09-01",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "WBtW",
+    "id": "WBtW",
+    "name": "The Wild Beyond the Witchlight",
+    "published": "2021-09-21",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "SCC-CK",
+    "id": "SCC-CK",
+    "name": "Strixhaven: Campus Kerfuffle",
+    "published": "2021-12-07",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "SCC-HfMT",
+    "id": "SCC-HfMT",
+    "name": "Strixhaven: Hunt for Mage Tower",
+    "published": "2021-12-07",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "SCC-TMM",
+    "id": "SCC-TMM",
+    "name": "Strixhaven: The Magister's Masquerade",
+    "published": "2021-12-07",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "SCC-ARiR",
+    "id": "SCC-ARiR",
+    "name": "Strixhaven: A Reckoning in Ruins",
+    "published": "2021-12-07",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "CRCotN",
+    "id": "CRCotN",
+    "name": "Critical Role: Call of the Netherdeep",
+    "published": "2022-03-15",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "JttRC",
+    "id": "JttRC",
+    "name": "Journeys through the Radiant Citadel",
+    "published": "2022-07-19",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "DoSI",
+    "id": "DoSI",
+    "name": "Dragons of Stormwreck Isle",
+    "published": "2022-07-31",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "SjA",
+    "id": "SjA",
+    "name": "Spelljammer Academy",
+    "published": "2022-08-01",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "LoX",
+    "id": "LoX",
+    "name": "Light of Xaryxis",
+    "published": "2022-08-16",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "DSotDQ",
+    "id": "DSotDQ",
+    "name": "Dragonlance: Shadow of the Dragon Queen",
+    "published": "2022-11-22",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "KftGV",
+    "id": "KftGV",
+    "name": "Keys from the Golden Vault",
+    "published": "2023-02-21",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "GotSF",
+    "id": "GotSF",
+    "name": "Giants of the Star Forge",
+    "published": "2023-08-01",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "PaBTSO",
+    "id": "PaBTSO",
+    "name": "Phandelver and Below: The Shattered Obelisk",
+    "published": "2023-09-19",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "LK",
+    "id": "LK",
+    "name": "Lightning Keep",
+    "published": "2023-09-26",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "ToFW",
+    "id": "ToFW",
+    "name": "Turn of Fortune's Wheel",
+    "published": "2023-10-07",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "CoA",
+    "id": "CoA",
+    "name": "Chains of Asmodeus",
+    "published": "2023-10-30",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "PiP",
+    "id": "PiP",
+    "name": "Peril in Pinebrook",
+    "published": "2023-11-20",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "HFStCM",
+    "id": "HFStCM",
+    "name": "Heroes' Feast: Saving the Children's Menu",
+    "published": "2023-11-21",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "DitLCoT",
+    "id": "DitLCoT",
+    "name": "Descent into the Lost Caverns of Tsojcanth",
+    "published": "2024-03-26",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "LRDT",
+    "id": "LRDT",
+    "name": "Red Dragon's Tale: A LEGO Adventure",
+    "published": "2024-04-01",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "VNotEE",
+    "id": "VNotEE",
+    "name": "Vecna: Nest of the Eldritch Eye",
+    "published": "2024-04-16",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "VEoR",
+    "id": "VEoR",
+    "name": "Vecna: Eve of Ruin",
+    "published": "2024-05-21",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "QftIS",
+    "id": "QftIS",
+    "name": "Quests from the Infinite Staircase",
+    "published": "2024-07-16",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "UtHftLH",
+    "id": "UtHftLH",
+    "name": "Uni and the Hunt for the Lost Horn",
+    "published": "2024-09-24",
+    "group": "supplement-alt",
+    "edition": "5.5e"
+  },
+  {
+    "source": "ScoEE",
+    "id": "ScoEE",
+    "name": "Scions of Elemental Evil",
+    "published": "2024-10-24",
+    "group": "supplement-alt",
+    "edition": "5.5e"
+  },
+  {
+    "source": "HBTD",
+    "id": "HBTD",
+    "name": "Hold Back The Dead",
+    "published": "2025-02-07",
+    "group": "supplement-alt",
+    "edition": "5.5e"
+  },
+  {
+    "source": "BQGT",
+    "id": "BQGT",
+    "name": "Borderlands Quest: Goblin Trouble",
+    "published": "2025-06-04",
+    "group": "supplement-alt",
+    "edition": "5.5e"
+  },
+  {
+    "source": "DrDe-DaS",
+    "id": "DrDe-DaS",
+    "name": "Dragon Delves: Death at Sunset",
+    "published": "2025-07-08",
+    "group": "supplement",
+    "edition": "5.5e"
+  },
+  {
+    "source": "DrDe-BD",
+    "id": "DrDe-BD",
+    "name": "Dragon Delves: Baker's Doesn't",
+    "published": "2025-07-08",
+    "group": "supplement",
+    "edition": "5.5e"
+  },
+  {
+    "source": "DrDe-TWoO",
+    "id": "DrDe-TWoO",
+    "name": "Dragon Delves: The Will of Orcus",
+    "published": "2025-07-08",
+    "group": "supplement",
+    "edition": "5.5e"
+  },
+  {
+    "source": "DrDe-FWtVC",
+    "id": "DrDe-FWtVC",
+    "name": "Dragon Delves: For Whom the Void Calls",
+    "published": "2025-07-08",
+    "group": "supplement",
+    "edition": "5.5e"
+  },
+  {
+    "source": "DrDe-TDoN",
+    "id": "DrDe-TDoN",
+    "name": "Dragon Delves: The Dragon of Najkir",
+    "published": "2025-07-08",
+    "group": "supplement",
+    "edition": "5.5e"
+  },
+  {
+    "source": "DrDe-TFV",
+    "id": "DrDe-TFV",
+    "name": "Dragon Delves: The Forbidden Vale",
+    "published": "2025-07-08",
+    "group": "supplement",
+    "edition": "5.5e"
+  },
+  {
+    "source": "DrDe-BtS",
+    "id": "DrDe-BtS",
+    "name": "Dragon Delves: Before the Storm",
+    "published": "2025-07-08",
+    "group": "supplement",
+    "edition": "5.5e"
+  },
+  {
+    "source": "DrDe-SD",
+    "id": "DrDe-SD",
+    "name": "Dragon Delves: Shivering Death",
+    "published": "2025-07-08",
+    "group": "supplement",
+    "edition": "5.5e"
+  },
+  {
+    "source": "DrDe-ACfaS",
+    "id": "DrDe-ACfaS",
+    "name": "Dragon Delves: A Copper for a Song",
+    "published": "2025-07-08",
+    "group": "supplement",
+    "edition": "5.5e"
+  },
+  {
+    "source": "DrDe-DotSC",
+    "id": "DrDe-DotSC",
+    "name": "Dragon Delves: Dragons of the Sandstone City",
+    "published": "2025-07-08",
+    "group": "supplement",
+    "edition": "5.5e"
+  },
+  {
+    "source": "HotB",
+    "id": "HotB",
+    "name": "Heroes of the Borderlands",
+    "published": "2025-09-16",
+    "group": "supplement",
+    "edition": "5.5e"
+  },
+  {
+    "source": "WttHC",
+    "id": "WttHC",
+    "name": "Stranger Things: Welcome to the Hellfire Club",
+    "published": "2025-10-07",
+    "group": "supplement",
+    "edition": "5.5e"
+  },
+  {
+    "source": "FFotR",
+    "id": "FFotR",
+    "name": "Fated Flight of the Recluse",
+    "published": "2025-12-09",
+    "group": "supplement-alt",
+    "edition": "5.5e"
+  },
+  {
+    "source": "BQDD",
+    "id": "BQDD",
+    "name": "Borderlands Quest: Dagger Danger!",
+    "published": "2026-05-28",
+    "group": "supplement-alt",
+    "edition": "5.5e"
+  },
+  {
+    "source": "SoS",
+    "id": "SoS",
+    "name": "Shadows of Sithicus",
+    "published": "2026-05-29",
+    "group": "supplement-alt",
+    "edition": "5.5e"
+  },
+  {
+    "source": "RWG",
+    "id": "RWG",
+    "name": "Red Wizards' Gambit",
+    "published": "2026-09-15",
+    "group": "supplement-alt",
+    "edition": "5.5e"
+  },
+  {
+    "source": "AUD",
+    "id": "AUD",
+    "name": "Arcana Unleashed: Deadfall",
+    "published": "2026-09-15",
+    "group": "supplement",
+    "edition": "5.5e"
+  },
+  {
+    "source": "DDE",
+    "id": "DDE",
+    "name": "World of Warcraft: Deadmines Dungeon",
+    "published": "2026-11-03",
+    "group": "supplement-alt",
+    "edition": "5.5e"
+  },
+  {
+    "source": "ICC",
+    "id": "ICC",
+    "name": "World of Warcraft: Icecrown Citadel",
+    "published": "2026-11-17",
+    "group": "supplement",
+    "edition": "5.5e"
+  },
+  {
+    "source": "EEPC",
+    "id": "EEPC",
+    "name": "Elemental Evil Player's Companion",
+    "published": "2015-03-10",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "ESK",
+    "id": "ESK",
+    "name": "Essentials Kit",
+    "published": "2019-06-24",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "MisMV1",
+    "id": "MisMV1",
+    "name": "Misplaced Monsters: Volume 1",
+    "published": "2023-05-03",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "MFF",
+    "id": "MFF",
+    "name": "Mordenkainen's Fiendish Folio",
+    "published": "2019-11-12",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "MCV3MC",
+    "id": "MCV3MC",
+    "name": "Monstrous Compendium Volume 3: Minecraft Creatures",
+    "published": "2023-03-28",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "SADS",
+    "id": "SADS",
+    "name": "Sapphire Anniversary Dice Set",
+    "published": "2019-12-12",
+    "group": "supplement-alt",
+    "edition": "5e"
+  },
+  {
+    "source": "VD",
+    "id": "VD",
+    "name": "Vecna Dossier",
+    "published": "2022-06-09",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "MisMV2",
+    "id": "MisMV2",
+    "name": "Misplaced Monsters: Volume 2",
+    "published": "2026-12-02",
+    "group": "supplement",
+    "edition": "5.5e"
+  },
+  {
+    "source": "EET",
+    "id": "EET",
+    "name": "Elemental Evil Trinkets",
+    "published": "",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "HAT-LMI",
+    "id": "HAT-LMI",
+    "name": "Honor Among Thieves: Legendary Magic Items",
+    "published": "",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "MCV2DC",
+    "id": "MCV2DC",
+    "name": "Monstrous Compendium Volume 2: Dragonlance Creatures",
+    "published": "",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "RoTOS",
+    "id": "RoTOS",
+    "name": "The Rise of Tiamat Online Supplement",
+    "published": "",
+    "group": "supplement",
+    "edition": "5e"
+  },
+  {
+    "source": "TftYP",
+    "id": "TftYP",
+    "name": "Tales from the Yawning Portal",
+    "published": "",
+    "group": "supplement",
+    "edition": "5e"
+  }
+]

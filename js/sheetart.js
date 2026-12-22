@@ -105,7 +105,11 @@
     if (!el) return el;
     if (opts.src) {
       el.classList.add('sa-top');
-      el.prepend(h('div', { class: 'sa-bg', 'aria-hidden': 'true', style: { backgroundImage: 'url("' + opts.src + '")', backgroundPosition: 'center ' + (opts.y != null ? opts.y : 12) + '%' } }));
+      const bg = h('div', { class: 'sa-bg', 'aria-hidden': 'true', style: { backgroundPosition: 'center ' + (opts.y != null ? opts.y : 12) + '%' } });
+      el.prepend(bg);
+      const show = () => { bg.style.backgroundImage = 'url("' + opts.src + '")'; };
+      if (opts.loading) U.watchImage(el, new Image(), opts.src, { onload: show, onerror: () => bg.remove() });
+      else show();
     }
     if (opts.can && opts.onPick) {
       el.classList.add('sa-can');

@@ -5,6 +5,8 @@
     type VirtualItem,
   } from '@tanstack/virtual-core';
   import type { Readable } from 'svelte/store';
+  import { mountSourceChip } from '../../js/fontes.js';
+  import { focusSourceChip } from '../../js/source-chip.js';
 
   interface Row {
     id: string;
@@ -104,6 +106,7 @@
     const current = active ?? listState.selected;
     if (current && items.some((item) => listState.rows[item.index]?.id === current)) {
       viewport.setAttribute('aria-activedescendant', optionId(current));
+      requestAnimationFrame(() => focusSourceChip(viewport));
     } else viewport.removeAttribute('aria-activedescendant');
   });
 </script>
@@ -130,7 +133,7 @@
           tabindex="-1"
           id={optionId(row.id)}
           data-id={row.id}
-          title={row.title}
+          aria-label={[row.title, ...row.badges.map((badge) => badge.label), row.summary()].filter(Boolean).join(' · ')}
           aria-selected={row.id === listState.selected}
           aria-posinset={item.index + 1}
           aria-setsize={listState.rows.length}
@@ -142,7 +145,7 @@
             {#each row.badges as badge}
               <span class="badge {badge.className ?? ''}" title={badge.title}>{badge.label}</span>
             {/each}
-            <span class="cd-src">{row.source}</span>
+            <span class="cd-src" use:mountSourceChip={row.source}></span>
           </span>
           <span class="cd-item-sub">{row.summary()}</span>
         </button>

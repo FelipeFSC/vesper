@@ -2,6 +2,8 @@
 import { mount, unmount } from 'svelte';
 import { writable } from 'svelte/store';
 import CatalogList from '../src/ui/CatalogList.svelte';
+import { itemVisibility } from '../src/domain/publications.mjs';
+import { resolveItemVariant } from '../src/domain/item-variants.mjs';
 /*
  * Página de cadastros (cadastros.html, Planos 42 e 43). Nome provisório no menu: "test".
  * Cada aba do topo é um cadastro: Ataques, Itens (as armas são itens da categoria Weapon), Magias, Talentos, Antecedentes, Espécies, Opções de classe, Classes e Subclasses.
@@ -36,6 +38,8 @@ import CatalogList from '../src/ui/CatalogList.svelte';
 (function (App) {
   const { U } = App;
   const h = U.h;
+  const sourceChip = App.Fontes.chip;
+  const linkSource = (source) => sourceChip(source, { nested: true });
   const $ = (s) => document.querySelector(s);
   const ic = (n, cls) => { const t = document.createElement('template'); t.innerHTML = App.Icons.svg(n, cls); return t.content.firstChild; };
   const btnI = (icon, label, attrs = {}) => h('button', Object.assign({ class: 'btn' }, attrs), ic(icon), label);
@@ -175,6 +179,18 @@ import CatalogList from '../src/ui/CatalogList.svelte';
     return out;
   }
   const find = (tab, id) => { records(tab); return memo[tab].byId.get(id) || null; };
+  const visibleMemo = {};
+  let sourceRevision = 0;
+  function available(tab) {
+    const cached = visibleMemo[tab];
+    if (cached?.ver === ver && cached.sourceRevision === sourceRevision) return cached.list;
+    const all = records(tab);
+    const list = tab === 'items' ? itemVisibility(all, App.Fontes.allowed) : all.filter(App.Fontes.allowed).map((record) =>
+      tab === 'species' && record.options?.length ? { ...record, options: App.Fontes.speciesOptions(record) } : record);
+    visibleMemo[tab] = { ver, sourceRevision, list, byId: new Map(list.map((record) => [record.id, record])) };
+    return list;
+  }
+  function availableRecord(tab, id) { available(tab); return visibleMemo[tab].byId.get(id); }
   const plain = (r) => { const o = clone(r); for (const k of Object.keys(o)) if (k[0] === '_') delete o[k]; return o; };
 
   // Grava um registro (padrão vira "editado"; criado aqui fica em "custom")
@@ -250,7 +266,7 @@ import CatalogList from '../src/ui/CatalogList.svelte';
     if (cp >= 10 && cp % 10 === 0) return cp / 10 + ' sp';
     return cp + ' cp';
   }
-  const srcName = (s) => (s === 'custom' ? 'Custom' : C.sources[s] || s);
+  const srcName = (s) => App.Fontes.registry.lookup(s)?.name || C.sources[s] || App.Fontes.name(s);
   const dcTxt = (sv) => (sv.dc === 'fixed' ? 'DC ' + (sv.dcFixed || 10) : 'DC 8 + Prof' + (sv.dcAbility && sv.dcAbility !== 'none' ? ' + ' + DC_ABIL[sv.dcAbility] : '') + (num(sv.dcBonus) ? ' ' + sign(num(sv.dcBonus)) : ''));
   function atkTxt(a) {
     const at = a.attack || {};
@@ -539,8 +555,7 @@ import CatalogList from '../src/ui/CatalogList.svelte';
     summary: (r) => [(r.types || []).map(typeLabel).join(' / '), (r.prerequisites || []).length ? 'Prereq: ' + prereqTxt(r.prerequisites) : '', r.cost ? costLine(r.cost) : ''].filter(Boolean).join(' · '),
     form: optionForm,
   };
-  const CASTER = { '': 'Não conjura', full: 'Completo', '1/2': 'Meio', '1/3': 'Terço', artificer: 'Meio (arredonda para cima)', pact: 'Pacto' };
-  const CASTER_SUM = { full: 'conjurador completo', '1/2': 'meio conjurador', artificer: 'meio conjurador', '1/3': 'um terço conjurador', pact: 'magia de pacto' };
+  const CASTER = App.Regras5e.CASTER_LABELS;
   const CAST_MODE = { prepared: 'Prepara magias', known: 'Magias conhecidas', spellbook: 'Livro de magias' };
   const primTxt = (p) => (p || []).map((alt) => alt.map((a) => ABIL[a] || a).join(' + ')).join(' or ');
   TABS.classes = {
@@ -568,7 +583,7 @@ import CatalogList from '../src/ui/CatalogList.svelte';
       if (fl.source && r.source !== fl.source) return false;
       return true;
     },
-    summary: (r) => ['d' + r.hd, primTxt(r.primary), r.spellcasting ? CASTER_SUM[r.spellcasting.progression] || 'conjurador' : '', r.subclassTitle ? r.subclassTitle + ' ' + (r.subclassLevels || [])[0] : ''].filter(Boolean).join(' · '),
+    summary: (r) => ['d' + r.hd, primTxt(r.primary), r.spellcasting ? CASTER[r.spellcasting.progression] || 'Conjurador' : '', r.subclassTitle ? r.subclassTitle + ' ' + (r.subclassLevels || [])[0] : ''].filter(Boolean).join(' · '),
     form: classForm,
   };
   const classEd = (r) => (['XPHB', 'EFA'].includes(r.classSource) ? '2024' : '2014');
@@ -661,7 +676,7 @@ import CatalogList from '../src/ui/CatalogList.svelte';
     nav.replaceChildren(...Object.entries(TABS).map(([k, t]) => h('button', {
       class: 'cd-tab' + (k === C.tab ? ' on' : ''), role: 'tab', 'aria-selected': String(k === C.tab), 'data-tab': k, title: t.full || t.label,
       onclick: () => { if (C.tab === k) return; C.tab = k; saveUi(); render(true); },
-    }, ic(t.icon), t.label, h('span', { class: 'cd-count' }, String(records(k).filter((r) => !r.memberOf).length)))));
+    }, ic(t.icon), t.label, h('span', { class: 'cd-count' }, String(available(k).filter((r) => !r.memberOf).length)))));
     // a aba aberta sempre à vista (com muitas abas, a barra rola para o lado)
     const on = nav.querySelector('.cd-tab.on');
     if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -670,10 +685,13 @@ import CatalogList from '../src/ui/CatalogList.svelte';
   // ---------- Esquerda: pesquisa, filtros e lista ----------
   function filtered(fOver) {
     const t = T(), f = fOver || C.filters[C.tab] || {}, q = U.slug(C.q[C.tab] || '').split(/[_-]+/).filter(Boolean);
-    return records(C.tab).filter((r) => {
-      if (!t.match(r, f)) return false;
+    const localFilter = { ...f, source: '' };
+    const sourceFilter = f.source == null || f.source === '' ? null : new Set((Array.isArray(f.source) ? f.source : [f.source]).map(App.Fontes.registry.canonical));
+    return available(C.tab).filter((r) => {
+      if (sourceFilter && !sourceFilter.has(App.Fontes.registry.canonical(r.source))) return false;
+      if (!t.match(r, localFilter)) return false;
       if (!q.length) return true;
-      const s = C.tab === 'items' ? itemText(r) : C.tab === 'spells' ? spellText(r) : U.slug(t.text(r));
+      const s = (C.tab === 'items' ? itemText(r) : C.tab === 'spells' ? spellText(r) : U.slug(t.text(r))) + ' ' + U.slug(App.Fontes.label(r.source));
       return q.every((w) => s.includes(w));
     }).sort((a, b) => a.name.localeCompare(b.name) || String(a.edition).localeCompare(String(b.edition)) || String(a.source).localeCompare(String(b.source)));
   }
@@ -683,9 +701,14 @@ import CatalogList from '../src/ui/CatalogList.svelte';
     if (!opts && key === 'ctype') opts = Object.assign({ '': 'Todos' }, Object.fromEntries([...new Set(records('species').flatMap((r) => r.creatureTypes || []))].sort().map((x) => [x, cap(x)])));
     if (!opts && key === 'skill') opts = Object.assign({ '': 'Todas' }, Object.fromEntries([...new Set(records('backgrounds').flatMap((r) => ((r.benefits || {}).proficiencies || []).filter((p) => p.kind === 'skill').flatMap((p) => (p.fixed || []).concat((p.choose || {}).from || []))))].sort().map((x) => [x, cap(x)])));
     if (!opts && key === 'cls') opts = Object.assign({ '': 'Todas' }, Object.fromEntries(classList().map((c) => [c, c])));
-    if (!opts && key === 'source') {
-      const srcs = [...new Set(records(C.tab).map((r) => r.source))].sort((a, b) => srcName(a).localeCompare(srcName(b)));
-      opts = Object.assign({ '': 'Todas' }, Object.fromEntries(srcs.map((s) => [s, srcName(s) + (s !== 'custom' ? ' (' + s + ')' : '')])));
+    if (key === 'source') {
+      const control = App.Fontes.sourceControl(() => available(C.tab), f.source, (value) => {
+        f.source = value; saveUi();
+        const bar = $('.cd-cats'), next = chipBar()[0];
+        if (bar && next) bar.replaceWith(next);
+        renderList();
+      });
+      return control.element;
     }
     return h('label', { class: 'cd-filter' }, label, h('select', {
       value: f[key] || '', 'data-filter': key,
@@ -980,7 +1003,7 @@ import CatalogList from '../src/ui/CatalogList.svelte';
     return h('section', { class: 'fp-sec cd-sec' }, h('div', { class: 'fp-sec-head' }, ic(icon), h('h2', {}, title)), ...body);
   }
   function head(r, rec, set, t, extra) {
-    const src = r.source === 'custom' ? 'Criado por você' : srcName(r.source) + (r.page ? ', p. ' + r.page : '');
+    const src = r.source === 'custom' ? 'Criado por você' : [sourceChip(r.source, { detail: true }), r.page != null ? 'p. ' + r.page : null];
     const imgs = rec.images || [];
     let ii = 0;
     const img = imgs.length ? h('button', { class: 'cd-img', title: imgs.length > 1 ? 'Clique para ver a próxima imagem (' + imgs.length + ')' : 'Imagem do item (5etools)', onclick: (e) => {
@@ -992,7 +1015,7 @@ import CatalogList from '../src/ui/CatalogList.svelte';
       h('div', { class: 'cd-head-body' },
         r._virtual ? h('div', { class: 'cd-name cd-name-ro' }, rec.name) : h('input', { class: 'cd-name', value: rec.name, 'data-f': 'name', 'aria-label': 'Nome', onchange: (e) => set('name', e.target.value.trim() || 'Untitled', true) }),
         h('div', { class: 'cd-head-row' },
-          h('span', { class: 'cd-meta' }, ic('book-open'), src),
+        h('span', { class: 'cd-meta' }, ic('book-open'), src),
           rec.kind && KINDS[rec.kind] && rec.kind !== 'item' ? h('span', { class: 'badge' }, KINDS[rec.kind]) : null,
           rec.magic ? h('span', { class: 'badge rar ' + rarClass(rec.rarity) }, rec.rarity) : null,
           r._virtual ? h('span', { class: 'badge', title: r._virtual === 'spell' ? 'Montado a partir da magia' : 'Montado a partir do item' }, r._virtual === 'spell' ? 'da magia' : 'da arma') : null,
@@ -1020,24 +1043,8 @@ import CatalogList from '../src/ui/CatalogList.svelte';
   };
   const chip = (icon, label, val, cls) => h('span', { class: 'cd-chip ' + (cls || '') }, ic(icon), h('small', {}, label), h('b', {}, val));
 
-  // Descrição: parágrafos, listas (•) e tabelas (linhas "| a | b |"); "Nome. texto" fica em negrito
   function descView(text) {
-    const box = h('div', { class: 'cd-desc-view' });
-    for (const para of String(text || '').split(/\n{2,}/)) {
-      const lines = para.split('\n');
-      if (lines.some((l) => l.startsWith('|'))) {
-        const cap = lines[0].startsWith('|') ? null : lines.shift();
-        const rows = lines.filter((l) => l.startsWith('|')).map((l) => l.replace(/^\|\s?|\s?\|$/g, '').split(' | '));
-        box.append(h('div', { class: 'cd-table' }, cap ? h('b', {}, cap.replace(/:$/, '')) : null,
-          h('table', {}, h('thead', {}, h('tr', {}, (rows[0] || []).map((c) => h('th', {}, c)))), h('tbody', {}, rows.slice(1).map((r) => h('tr', {}, r.map((c) => h('td', {}, c))))))));
-      } else if (lines.every((l) => l.startsWith('• '))) {
-        box.append(h('ul', {}, lines.map((l) => h('li', {}, l.slice(2)))));
-      } else {
-        const m = /^([^.!?\n]{2,48}[.!?]) (.+)$/s.exec(para);
-        box.append(m && /^[A-Z0-9]/.test(m[1]) && m[1].split(' ').length <= 6 ? h('p', {}, h('b', {}, m[1]), ' ' + m[2]) : h('p', {}, para));
-      }
-    }
-    return box;
+    return App.Descricao.render(text, { className: 'cd-desc-view' });
   }
   function descSec(rec, set, ph, ro) {
     if (C.descEdit && !ro) {
@@ -1090,7 +1097,7 @@ import CatalogList from '../src/ui/CatalogList.svelte';
           : '. Para mudar dano, alcance ou bônus, edite a arma; o ataque acompanha. "Duplicar" cria um ataque seu, separado.')));
     } else out.push(head(r, rec, set, TABS.attacks));
     const spOf = rec.origin === 'species' && rec.originName ? speciesByName(rec.originName, rec.source) : null;
-    if (spOf) out.push(h('div', { class: 'cd-banner cd-banner-lite' }, ic('users'), h('span', {}, 'Ataque da espécie ', h('b', {}, spOf.name + ' (' + spOf.source + ')'), '.'), h('span', { class: 'grow' }),
+    if (spOf) out.push(h('div', { class: 'cd-banner cd-banner-lite' }, ic('users'), h('span', { class: 'source-meta' }, 'Ataque da espécie ', h('b', {}, spOf.name), sourceChip(spOf.source)), h('span', { class: 'grow' }),
       btnI('arrow-right', 'Abrir a espécie', { class: 'btn small', 'data-act': 'open-species', onclick: () => select(spOf.id, 'species') })));
 
     // Básico
@@ -1155,17 +1162,10 @@ import CatalogList from '../src/ui/CatalogList.svelte';
 
   // ---------- Item ----------
   function famResolve(fam, baseId) {
-    const entry = (fam.bases || []).find((b) => b.id === baseId);
-    const base = entry && find('items', entry.id);
-    if (!base) return null;
-    const res = clone(plain(base));
-    Object.assign(res, { name: entry.name, rarity: fam.rarity, magic: true, attune: fam.attune, cost: entry.cost, weight: entry.weight ?? base.weight });
-    const wb = fam.weaponBonus || {};
-    if (res.weapon) { res.weapon.bonusAttack = num(res.weapon.bonusAttack) + num(wb.attack); res.weapon.bonusDamage = num(res.weapon.bonusDamage) + num(wb.damage); if (wb.critThreshold) res.weapon.critThreshold = wb.critThreshold; }
-    if (res.armor && fam.bonus && fam.bonus.ac) res.armor.bonusAc = num(res.armor.bonusAc) + num(fam.bonus.ac);
-    return res;
+    return resolveItemVariant(fam, find('items', baseId));
   }
   function itemPreview(r) {
+    if (r.kind === 'group' || r.kind === 'family') r = availableRecord('items', r.id) || r;
     const out = [];
     out.push(chip(CAT_ICON[r.category] || 'tag', 'Categoria', r.category || 'Other'));
     if (r.kind === 'family') out.push(chip('layers', 'Bases', String((r.bases || []).length)));
@@ -1323,28 +1323,30 @@ import CatalogList from '../src/ui/CatalogList.svelte';
       F.num(rec, set, 'Testes de atributo', 'bonus.abilityCheck', { input: { placeholder: '+0' } })));
   }
   function familySec(rec, set) {
-    const bases = rec.bases || [];
+    const bases = availableRecord('items', rec.id)?.bases || [];
     const cur = bases.some((b) => b.id === C.famBase[rec.id]) ? C.famBase[rec.id] : (bases[0] || {}).id;
+    C.famBase[rec.id] = cur;
     const res = cur ? famResolve(rec, cur) : null;
     const pick = h('select', { 'data-f': 'family-base', value: cur || '', onchange: (e) => { C.famBase[rec.id] = e.target.value; renderMain(); } },
-      bases.map((b) => { const bi = find('items', b.id); return h('option', { value: b.id }, (bi ? bi.name : b.id) + (bi && bi.edition ? ' (' + bi.edition + ')' : '') + ' → ' + b.name); }));
+      bases.map((b) => { const bi = find('items', b.id); return h('option', { value: b.id }, (bi ? bi.name : b.id) + (bi?.edition ? ' (' + bi.edition + ')' : '') + (bi?.source ? ' [' + App.Fontes.label(bi.source) + ']' : '') + ' → ' + b.name); }));
     return sec('layers', 'Família de variantes',
       h('p', { class: 'muted cd-fam-req' }, ic('filter'), 'Vale para: ', h('b', {}, rec.requires || 'Any item'), ' · ' + bases.length + ' bases compatíveis da mesma edição.'),
       h('div', { class: 'form cd-form cd-form-4' },
         F.text(rec, set, 'Antes do nome', 'rule.prefix', { input: { placeholder: 'e.g. +1 ' } }),
         F.text(rec, set, 'Depois do nome', 'rule.suffix', { input: { placeholder: 'e.g.  of Warning' } }),
         h('label', { class: 'cd-span2' }, 'Ver com a base', pick)),
-      res ? h('div', { class: 'cd-fam-res' }, h('b', {}, res.name), h('div', { class: 'cd-preview' }, ...itemPreview(res)),
+      res ? h('div', { class: 'cd-fam-res' }, h('b', {}, res.name), ' ', sourceChip(rec.source, { detail: true }),
+        h('div', { class: 'source-meta muted small-text' }, 'Base', sourceChip(find('items', cur)?.source, { detail: true })), h('div', { class: 'cd-preview' }, ...itemPreview(res)),
         btnI('arrow-right', 'Abrir a base', { class: 'btn small ghost', onclick: () => select(cur) })) : h('p', { class: 'empty' }, 'Nenhuma base compatível.'),
       h('details', { class: 'cd-bases' }, h('summary', {}, 'Todas as bases (' + bases.length + ')'),
         h('div', { class: 'cd-bases-grid' }, bases.map((b) => h('button', { class: 'cd-base' + (b.id === cur ? ' on' : ''), onclick: () => { C.famBase[rec.id] = b.id; renderMain(); } },
-          h('span', {}, b.name), h('small', {}, costTxt(b.cost) || '—'))))));
+          h('span', {}, b.name), h('small', { class: 'source-meta' }, linkSource(find('items', b.id)?.source), costTxt(b.cost) || '—'))))));
   }
   function groupSec(rec) {
-    const vs = (rec.versions || []).map((id) => find('items', id)).filter(Boolean);
+    const vs = (availableRecord('items', rec.id)?.versions || []).map((id) => availableRecord('items', id)).filter(Boolean);
     return sec('layers', 'Versões', h('div', { class: 'cd-versions' }, vs.map((v) => h('button', { class: 'cd-version', 'data-id': v.id, onclick: () => select(v.id) },
-      h('b', { class: rarClass(v.rarity) }, v.name), h('small', {}, [v.kind === 'family' ? 'Família' : '', v.rarity, v.attune ? 'attunement' : '', costTxt(v.cost)].filter(Boolean).join(' · ')), ic('chevron-right')))),
-    vs.length < (rec.versions || []).length ? h('p', { class: 'hint' }, 'Algumas versões foram apagadas.') : null);
+      h('b', { class: rarClass(v.rarity) }, v.name), h('small', { class: 'source-meta' }, linkSource(v.source), [v.kind === 'family' ? 'Família' : '', v.rarity, v.attune ? 'attunement' : '', costTxt(v.cost)].filter(Boolean).join(' · ')), ic('chevron-right')))),
+    vs.length < (rec.versions || []).length ? h('p', { class: 'hint' }, 'Algumas versões estão indisponíveis.') : null);
   }
 
   // ---------- Magia ----------
@@ -1713,11 +1715,11 @@ import CatalogList from '../src/ui/CatalogList.svelte';
       h('p', { class: 'hint' }, 'O que não couber nos campos continua valendo pelo texto da descrição.')));
     const clsF = records('classes').filter((c) => (c.featProgression || []).some((p) => String(p.category).split('/').includes(rec.category)));
     if (clsF.length) out.push(sec('shield', 'Classes que dão talentos de ' + rec.category, h('div', { class: 'cd-linklist' }, clsF.map((c) => h('button', { class: 'cd-base', 'data-id': c.id, onclick: () => select(c.id, 'classes') },
-      h('span', {}, c.name), h('small', {}, c.source + ' · nível ' + ((c.featProgression.find((p) => String(p.category).split('/').includes(rec.category)) || { byLevel: [] }).byLevel.findIndex((n) => n > 0) + 1)))))));
+      h('span', {}, c.name), h('small', { class: 'source-meta' }, linkSource(c.source), 'nível ' + ((c.featProgression.find((p) => String(p.category).split('/').includes(rec.category)) || { byLevel: [] }).byLevel.findIndex((n) => n > 0) + 1)))))));
     const bgs = records('backgrounds').filter((b) => (b.feats || []).some((x) => x.feat === rec.id));
     if (bgs.length) out.push(sec('scroll-text', 'Antecedentes que dão este talento', h('div', { class: 'cd-linklist' },
       bgs.sort((a, b) => a.name.localeCompare(b.name)).map((b) => h('button', { class: 'cd-base', 'data-id': b.id, onclick: () => select(b.id, 'backgrounds') },
-        h('span', {}, b.name + ((b.feats.find((x) => x.feat === rec.id) || {}).choice ? ' (' + b.feats.find((x) => x.feat === rec.id).choice + ')' : '')), h('small', {}, b.source + (b.edition ? ' · ' + b.edition : '')))))));
+        h('span', {}, b.name + ((b.feats.find((x) => x.feat === rec.id) || {}).choice ? ' (' + b.feats.find((x) => x.feat === rec.id).choice + ')' : '')), h('small', { class: 'source-meta' }, linkSource(b.source), b.edition || ''))))));
     out.push(descSec(rec, set, 'Texto do talento.'));
     return out;
   }
@@ -1748,11 +1750,11 @@ import CatalogList from '../src/ui/CatalogList.svelte';
   const pickCache = {};
   function pickList(id, tab) {
     const c = pickCache[id];
-    if (c && c.ver === ver && document.getElementById(id)) return null;
-    const dl = h('datalist', { id }, records(tab).filter((x) => !x.memberOf || tab !== 'items').map((x) => h('option', { value: x.name + ' | ' + x.source })));
+    if (c && c.ver === ver && c.sourceRevision === sourceRevision && document.getElementById(id)) return null;
+    const dl = h('datalist', { id }, available(tab).filter((x) => !x.memberOf || tab !== 'items').map((x) => h('option', { value: x.name + ' | ' + x.source })));
     const old = document.getElementById(id);
     if (old) old.replaceWith(dl); else document.body.append(dl);
-    pickCache[id] = { ver };
+    pickCache[id] = { ver, sourceRevision };
     return null;
   }
   function resolvePick(tab, v) {
@@ -1843,13 +1845,13 @@ import CatalogList from '../src/ui/CatalogList.svelte';
     const all = records('subclasses');
     const hits = (list || []).map((t) => { const [c, sn] = String(t).split(':').map((x) => x.trim()); return all.filter((x) => x.className === c && (x.shortName === sn || x.name === sn) && !x.copyOf).sort((a, b) => String(b.edition).localeCompare(String(a.edition)))[0]; }).filter(Boolean);
     if (!hits.length) return null;
-    return h('div', { class: 'cd-granted' }, h('small', {}, 'Abrir a subclasse'), h('p', {}, [...new Set(hits)].map((x, i) => [i ? ', ' : '', h('a', { href: '#', class: 'cd-link', onclick: (e) => { e.preventDefault(); select(x.id, 'subclasses'); } }, x.className + ': ' + x.shortName + ' (' + x.source + ')')])));
+    return h('div', { class: 'cd-granted' }, h('small', {}, 'Abrir a subclasse'), h('p', {}, [...new Set(hits)].map((x, i) => [i ? ', ' : '', h('a', { href: '#', class: 'cd-link source-meta', onclick: (e) => { e.preventDefault(); select(x.id, 'subclasses'); } }, x.className + ': ' + x.shortName, linkSource(x.source))])));
   }
   function subclassPreview(r) {
     const out = [chip('shield', 'Classe', r.className + ' (' + classEd(r) + ')')];
     out.push(chip('star', 'Características', (r.features || []).map((x) => x.name + ' ' + x.level).join(', ') || '—'));
     if (r.spells) out.push(chip('sparkles', 'Magias', benefitsTxt({ spells: r.spells }).replace(/^spells:? ?/, '')));
-    if (r.spellcasting) out.push(chip('sparkles', 'Conjuração', (ABIL[r.spellcasting.ability] || r.spellcasting.ability) + ' · ' + (CASTER[r.spellcasting.progression] || r.spellcasting.progression), 'gold'));
+    if (r.spellcasting) out.push(chip('sparkles', 'Conjuração', (ABIL[r.spellcasting.ability] || r.spellcasting.ability) + ' · ' + (CASTER[r.spellcasting.progression] || 'Conjurador'), 'gold'));
     for (const o of r.optionProgression || []) out.push(chip('layers', o.name || typeLabel(String(o.type).split(',')[0]), 'nível ' + (o.byLevel.findIndex((n) => n > 0) + 1) + ': ' + o.byLevel.find((n) => n > 0) + ' → 20: ' + o.byLevel[19]));
     return out;
   }
@@ -1865,7 +1867,7 @@ import CatalogList from '../src/ui/CatalogList.svelte';
     const classes = records('classes').slice().sort((a, b) => a.name.localeCompare(b.name) || String(a.edition).localeCompare(String(b.edition)));
     out.push(sec('git-branch', 'Subclasse', h('div', { class: 'form cd-form cd-form-4' },
       h('label', { class: 'cd-span2' }, 'Classe', h('div', { class: 'cd-cond' }, h('select', { class: 'grow', value: rec.classId || '', 'data-f': 'classId', onchange: (e) => { const c = find('classes', e.target.value); if (c) { rec.className = c.name; rec.classSource = c.source; } set('classId', e.target.value || null, true); } },
-        h('option', { value: '' }, '—'), classes.map((c) => h('option', { value: c.id }, c.name + ' (' + c.edition + ', ' + c.source + ')'))),
+        h('option', { value: '' }, '—'), classes.map((c) => h('option', { value: c.id }, c.name + ' (' + c.edition + ', ' + App.Fontes.label(c.source) + ')'))),
         cls ? h('button', { class: 'btn small ghost', title: 'Abrir a classe', 'data-act': 'open-class', onclick: () => select(cls.id, 'classes') }, ic('arrow-right')) : null)),
       F.text(rec, set, 'Nome curto', 'shortName', { input: { placeholder: 'ex.: Evoker' } }),
       F.select(rec, set, 'Edição', 'edition', { '': '—', 2014: '2014', 2024: '2024' }, { rebuild: true })),
@@ -1896,7 +1898,7 @@ import CatalogList from '../src/ui/CatalogList.svelte';
   const cellTxt = (v) => (v && typeof v === 'object' && v.speed != null ? (v.speed ? '+' : '') + dist(v.speed) : String(v ?? ''));
   function classPreview(r) {
     const out = [chip('heart-pulse', 'Dado de vida', 'd' + r.hd), chip('arrow-up', 'Atributo principal', primTxt(r.primary) || '—', 'gold'), chip('shield', 'Resistências', (r.saves || []).map((a) => ABIL[a]).join(', ') || '—')];
-    if (r.spellcasting) out.push(chip('sparkles', 'Conjuração', (ABIL[r.spellcasting.ability] || r.spellcasting.ability) + ' · ' + CASTER[r.spellcasting.progression] + ' · ' + CAST_MODE[r.spellcasting.mode]));
+    if (r.spellcasting) out.push(chip('sparkles', 'Conjuração', (ABIL[r.spellcasting.ability] || r.spellcasting.ability) + ' · ' + (CASTER[r.spellcasting.progression] || 'Conjurador') + ' · ' + CAST_MODE[r.spellcasting.mode]));
     if (r.subclassTitle) out.push(chip('layers', 'Subclasse', r.subclassTitle + ' (níveis ' + (r.subclassLevels || []).join(', ') + ')'));
     const pr = (r.proficiencies || []).map((p) => (PROF_KINDS[p.kind] || p.kind) + ': ' + blockTxt(p));
     if (pr.length) out.push(chip('check', 'Proficiências', pr.join(' · ')));
@@ -2012,7 +2014,7 @@ import CatalogList from '../src/ui/CatalogList.svelte';
     out.push(sec('star', 'Características (' + (rec.features || []).length + ')', featuresEditor(rec, set)));
     const subs = records('subclasses').filter((x) => x.classId === rec.id).sort((a, b) => a.name.localeCompare(b.name));
     out.push(sec('git-branch', 'Subclasses (' + subs.length + ')', subs.length ? h('div', { class: 'cd-linklist' }, subs.map((x) => h('button', { class: 'cd-base', 'data-id': x.id, onclick: () => select(x.id, 'subclasses') },
-      h('span', {}, x.name), h('small', {}, x.source + (x.copyOf ? ' · livro de 2014' : ''))))) : h('p', { class: 'muted' }, 'Nenhuma subclasse cadastrada para esta classe.'),
+      h('span', {}, x.name), h('small', { class: 'source-meta' }, linkSource(x.source), x.copyOf ? 'livro de 2014' : '')))) : h('p', { class: 'muted' }, 'Nenhuma subclasse cadastrada para esta classe.'),
       h('div', { class: 'cd-alt-foot' }, addBtn('Nova subclasse desta classe', () => { C.filters.subclasses = { cat: rec.name }; C.tab = 'subclasses'; saveUi(); render(true); const r2 = TABS.subclasses.blank(); Object.assign(r2, { classId: rec.id, className: rec.name, classSource: rec.source, edition: rec.edition }); local('subclasses').custom[r2.id] = r2; save(); C.sel.subclasses = r2.id; render(); }, 'sub-add'))));
     out.push(sec('layers', 'Opções de classe por nível', levelsEditor(rec.optionProgression, set, 'optionProgression', 'options')));
     out.push(sec('award', 'Talentos por nível', levelsEditor(rec.featProgression, set, 'featProgression', 'feats')));
@@ -2040,7 +2042,7 @@ import CatalogList from '../src/ui/CatalogList.svelte';
     const out = [head(r, rec, set, TABS.options)];
     if (rec.reprint) {
       const ft = rec.reprint.feat && find('feats', rec.reprint.feat);
-      out.push(h('div', { class: 'cd-banner cd-banner-lite' }, ic('award'), h('span', {}, 'Em 2024 virou talento: ', h('b', {}, rec.reprint.name + (ft ? ' (' + ft.source + ')' : '')), '.'), h('span', { class: 'grow' }),
+      out.push(h('div', { class: 'cd-banner cd-banner-lite' }, ic('award'), h('span', { class: 'source-meta' }, 'Em 2024 virou talento: ', h('b', {}, rec.reprint.name), sourceChip(ft?.source)), h('span', { class: 'grow' }),
         ft ? btnI('arrow-right', 'Abrir o talento', { class: 'btn small', 'data-act': 'open-reprint', onclick: () => select(ft.id, 'feats') }) : null));
     }
     const types = Object.keys(C.optTypes || {}).sort((a, b) => typeLabel(a).localeCompare(typeLabel(b)));
@@ -2065,12 +2067,12 @@ import CatalogList from '../src/ui/CatalogList.svelte';
     const fts = records('feats').filter((ft) => ((ft.benefits || {}).options || []).some((o) => String(o.type || '').split(',').some((t) => (rec.types || []).includes(t))));
     const scs = records('subclasses').filter((x) => !x.copyOf && (x.optionProgression || []).some((o) => String(o.type || '').split(',').some((t) => (rec.types || []).includes(t))));
     if (scs.length) out.push(sec('git-branch', 'Subclasses que escolhem este tipo de opção', h('div', { class: 'cd-linklist' }, scs.map((x) => h('button', { class: 'cd-base', 'data-id': x.id, onclick: () => select(x.id, 'subclasses') },
-      h('span', {}, x.className + ': ' + x.shortName), h('small', {}, x.source))))));
+      h('span', {}, x.className + ': ' + x.shortName), linkSource(x.source))))));
     const cls = records('classes').filter((c) => (c.optionProgression || []).some((o) => String(o.type || '').split(',').some((t) => (rec.types || []).includes(t))));
     if (cls.length) out.push(sec('shield', 'Classes que escolhem este tipo de opção', h('div', { class: 'cd-linklist' }, cls.map((c) => h('button', { class: 'cd-base', 'data-id': c.id, onclick: () => select(c.id, 'classes') },
-      h('span', {}, c.name), h('small', {}, c.source + ' · ' + c.edition + ' · nível ' + ((c.optionProgression.find((o) => String(o.type).split(',').some((t) => (rec.types || []).includes(t))) || { byLevel: [] }).byLevel.findIndex((n) => n > 0) + 1)))))));
+      h('span', {}, c.name), h('small', { class: 'source-meta' }, linkSource(c.source), c.edition + ' · nível ' + ((c.optionProgression.find((o) => String(o.type).split(',').some((t) => (rec.types || []).includes(t))) || { byLevel: [] }).byLevel.findIndex((n) => n > 0) + 1)))))));
     if (fts.length) out.push(sec('award', 'Talentos que dão este tipo de opção', h('div', { class: 'cd-linklist' }, fts.map((ft) => h('button', { class: 'cd-base', 'data-id': ft.id, onclick: () => select(ft.id, 'feats') },
-      h('span', {}, ft.name), h('small', {}, ft.source + (ft.edition ? ' · ' + ft.edition : '')))))));
+      h('span', {}, ft.name), h('small', { class: 'source-meta' }, linkSource(ft.source), ft.edition || ''))))));
     out.push(descSec(rec, set, 'Texto da opção.'));
     return out;
   }
@@ -2110,7 +2112,8 @@ import CatalogList from '../src/ui/CatalogList.svelte';
     if (df.length) out.push(chip('shield', 'Defesas', df.join(' · ')));
     if ((r.feats || []).length) out.push(chip('award', 'Talento', r.feats.map(featRefTxt).join(', '), 'gold'));
     if ((r.traits || []).length) out.push(chip('star', 'Traços', r.traits.map((t) => t.name).join(', ')));
-    if ((r.options || []).length) out.push(chip('layers', (r.options[0] || {}).kind === 'subrace' ? 'Sub-raças' : 'Opções', String(r.options.length)));
+    const options = App.Fontes.speciesOptions(r);
+    if (options.length) out.push(chip('layers', options[0].kind === 'subrace' ? 'Sub-raças' : 'Opções', String(options.length)));
     return out;
   }
   function traitsEditor(rec, set, path, idp) {
@@ -2152,28 +2155,31 @@ import CatalogList from '../src/ui/CatalogList.svelte';
     // ataques que já existem em Ataques
     const atks = records('attacks').filter((a) => a.origin === 'species' && (a.originName === rec.name || a.originName === rec.name.replace(/ \(.*\)$/, '')));
     if (atks.length) out.push(sec('swords', 'Ataques da espécie', h('div', { class: 'cd-linklist' }, atks.map((a) => h('button', { class: 'cd-base', 'data-id': a.id, onclick: () => select(a.id, 'attacks') },
-      h('span', {}, a.name), h('small', {}, a.source + (a.edition ? ' · ' + a.edition : '')))))));
+      h('span', {}, a.name), h('small', { class: 'source-meta' }, linkSource(a.source), a.edition || ''))))));
     out.push(sec('layers', 'Sub-raças e linhagens', optionsEditor(rec, set)));
     out.push(descSec(rec, set, 'Texto da espécie.'));
     return out;
   }
   function optionsEditor(rec, set) {
     const OP = clone(rec.options || []);
+    const visible = App.Fontes.speciesOptions({ options: OP });
     const save = () => set('options', OP, true);
-    const cur = C.optView[rec.id] || '';
+    const cur = visible.some((option) => option.id === C.optView[rec.id]) ? C.optView[rec.id] : '';
+    C.optView[rec.id] = cur;
     const open = C.optOpen[rec.id];
-    const viewSel = OP.length ? h('label', { class: 'cd-span2' }, 'Ver com a opção', h('select', { value: cur, 'data-f': 'opt-view', onchange: (e) => { C.optView[rec.id] = e.target.value; renderMain(); } },
-      h('option', { value: '' }, '— só a espécie —'), OP.map((o) => h('option', { value: o.id }, o.name + (o.source !== rec.source ? ' (' + o.source + ')' : ''))))) : null;
+    const viewSel = visible.length ? h('label', { class: 'cd-span2' }, 'Ver com a opção', h('select', { value: cur, 'data-f': 'opt-view', onchange: (e) => { C.optView[rec.id] = e.target.value; renderMain(); } },
+      h('option', { value: '' }, '— só a espécie —'), visible.map((o) => h('option', { value: o.id }, o.name + (o.source !== rec.source ? ' (' + App.Fontes.label(o.source) + ')' : ''))))) : null;
     const res = cur && OP.find((o) => o.id === cur) ? withOption(rec, OP.find((o) => o.id === cur)) : null;
     return h('div', { class: 'cd-bsec' },
-      OP.length ? h('div', { class: 'form cd-form' }, viewSel) : h('p', { class: 'muted' }, 'Sem sub-raças nem linhagens.'),
+      visible.length ? h('div', { class: 'form cd-form' }, viewSel) : h('p', { class: 'muted' }, 'Sem sub-raças nem linhagens.'),
       res ? h('div', { class: 'cd-fam-res' }, h('b', {}, res.name), h('div', { class: 'cd-preview' }, ...speciesPreview(res))) : null,
       h('div', { class: 'cd-versions' }, OP.map((o, i) => {
+        if (!visible.includes(o)) return null;
         const isOpen = open === o.id;
         const ch = [o.traits && o.traits.length ? '+' + o.traits.map((t) => t.name).join(', +') : '', (o.removes || []).length ? '−' + o.removes.join(', −') : '', o.benefits ? benefitsTxt(o.benefits) : ''].filter(Boolean).join(' · ');
         return h('div', { class: 'cd-opt' + (isOpen ? ' open' : '') },
           h('button', { class: 'cd-version', 'data-opt': o.id, onclick: () => { C.optOpen[rec.id] = isOpen ? null : o.id; renderMain(); } },
-            h('b', {}, o.name), h('small', {}, [o.kind === 'subrace' ? 'Sub-raça' : 'Linhagem', o.source, ch].filter(Boolean).join(' · ')), ic(isOpen ? 'chevron-down' : 'chevron-right')),
+            h('b', {}, o.name), h('small', { class: 'source-meta' }, linkSource(o.source), [o.kind === 'subrace' ? 'Sub-raça' : 'Linhagem', ch].filter(Boolean).join(' · ')), ic(isOpen ? 'chevron-down' : 'chevron-right')),
           isOpen ? h('div', { class: 'cd-opt-body' },
             h('div', { class: 'form cd-form cd-form-4' },
               h('label', { class: 'cd-span2' }, 'Nome', h('input', { value: o.name, 'data-f': 'opt-' + i + '-name', onchange: (e) => { OP[i] = Object.assign({}, o, { name: e.target.value.trim() || o.name }); save(); } })),
@@ -2193,7 +2199,7 @@ import CatalogList from '../src/ui/CatalogList.svelte';
     const out = [head(r, rec, set, TABS.backgrounds)];
     if (rec.variantOf) {
       const o = find('backgrounds', rec.variantOf);
-      out.push(h('div', { class: 'cd-banner' }, ic('layers'), h('span', {}, 'Variante de ', h('b', {}, o ? o.name + ' (' + o.source + ')' : rec.variantOf), '.'), h('span', { class: 'grow' }),
+      out.push(h('div', { class: 'cd-banner' }, ic('layers'), h('span', { class: 'source-meta' }, 'Variante de ', h('b', {}, o ? o.name : rec.variantOf), sourceChip(o?.source)), h('span', { class: 'grow' }),
         o ? btnI('arrow-right', 'Abrir o original', { class: 'btn small', 'data-act': 'to-original', onclick: () => select(o.id) }) : null));
     }
     out.push(sec('scroll-text', 'Antecedente', h('div', { class: 'form cd-form cd-form-4' },
@@ -2216,7 +2222,7 @@ import CatalogList from '../src/ui/CatalogList.svelte';
   // ---------- Direita ----------
   function renderMain() {
     const main = $('#cd-main'), t = T();
-    const r = C.sel[C.tab] && find(C.tab, C.sel[C.tab]);
+    const r = C.sel[C.tab] && availableRecord(C.tab, C.sel[C.tab]) && find(C.tab, C.sel[C.tab]);
     if (!r) {
       main.replaceChildren(h('div', { class: 'fp-empty' }, h('div', { class: 'bubble' }, ic(t.icon)), h('h2', {}, t.label),
         h('p', { class: 'muted' }, 'Escolha ' + t.um + ' ' + t.one + ' na lista para ver e editar, ou use "' + t.novo + '".'),
@@ -2242,6 +2248,17 @@ import CatalogList from '../src/ui/CatalogList.svelte';
   C.render = render;
   C.records = records;
   C.find = find;
+  C.available = available;
+  App.Fontes.subscribe(() => {
+    sourceRevision++;
+    if (!C.loaded) return;
+    for (const tab of Object.keys(TABS)) {
+      if (C.filters[tab]) C.filters[tab].source = App.Fontes.clearDisabled(C.filters[tab].source);
+      if (C.sel[tab] && !availableRecord(tab, C.sel[tab])) C.sel[tab] = null;
+    }
+    saveUi();
+    render();
+  });
 
   async function boot() {
     document.querySelectorAll('[data-icon]').forEach((el) => { el.innerHTML = App.Icons.svg(el.dataset.icon); });
@@ -2252,6 +2269,7 @@ import CatalogList from '../src/ui/CatalogList.svelte';
         C.sel = u.sel || {}; C.filters = u.filters || {}; C.q = u.q || {};
         if (u.tab === 'weapons' || (u.sel && u.sel.weapons)) { C.sel.items = C.sel.items || (u.sel || {}).weapons; C.filters.items = Object.assign({ cat: 'Weapon' }, C.filters.items || {}); }
         delete C.sel.weapons; delete C.filters.weapons; delete C.q.weapons;
+        for (const filters of Object.values(C.filters)) filters.source = App.Fontes.clearDisabled(filters.source);
       }
     } catch { /* */ }
     const start = profile ? performance.now() : 0;

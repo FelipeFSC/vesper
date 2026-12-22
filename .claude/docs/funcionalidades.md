@@ -3,7 +3,7 @@
 O manual para o usuário final está em `wiki/index.html`. Aqui fica o resumo técnico de cada parte e as regras decididas com o usuário.
 
 ## Menu inicial (`js/main.js`)
-- Opções: **Jogar** (Abrir mesa online / Entrar na mesa online), **Preparar tabuleiro** (offline), **Criar ficha**, **Tutorial**, **Wiki**.
+- Opções: **Jogar** (Abrir mesa online / Entrar na mesa online), **Preparar tabuleiro** (offline), **Criar ficha**, **Biblioteca de Conteúdos**, **Tutorial**, **Wiki**.
 - Teclado: setas, Enter, Esc. Nome em "Jogando como" (obrigatório só para jogar online).
 - Fundo: `imagens/imgHomeHD.jpg` com estrelas, 12 janelas acesas do castelo (coordenadas em escala 1024×572), névoa, halo da lua e faíscas em canvas. "Trocar fundo" guarda uma imagem no navegador; com fundo próprio, só as faíscas aparecem.
 - Na mesa, o botão **VÉSPER** (canto superior esquerdo) e o menu ⋯ voltam ao menu, salvando antes. A wiki também tem "Voltar ao menu".

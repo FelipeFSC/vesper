@@ -14,6 +14,37 @@ window.App = window.App || {};
 
   U.esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   U.safeColor = (c, d = '#9aa1ac') => (/^#[0-9a-f]{6}$/i.test(String(c)) ? c : d);
+
+  U.loadingDots = () => {
+    const el = document.createElement('span');
+    el.className = 'image-loading';
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-label', 'Carregando imagem');
+    el.innerHTML = '<svg viewBox="0 0 36 12" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="30" cy="6" r="3"/></svg>';
+    return el;
+  };
+
+  // O indicador acompanha tanto elementos img quanto a leitura de uma imagem de fundo.
+  U.watchImage = (box, image, src, { onload, onerror } = {}) => {
+    const loader = U.loadingDots();
+    box.append(loader);
+    image.classList.add('image-pending');
+    let done = false;
+    const finish = (ok) => {
+      if (done) return;
+      done = true;
+      image.removeEventListener('load', loaded);
+      image.removeEventListener('error', failed);
+      loader.remove();
+      image.classList.remove('image-pending');
+      if (ok) onload?.(); else onerror?.();
+    };
+    const loaded = () => finish(true), failed = () => finish(false);
+    image.addEventListener('load', loaded);
+    image.addEventListener('error', failed);
+    image.src = src;
+    if (image.complete && image.naturalWidth) loaded();
+  };
   U.slug = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
     .replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
 

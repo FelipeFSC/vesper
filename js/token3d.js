@@ -198,12 +198,22 @@
   T.open = function (opts) {
     return new Promise((resolve) => {
       const imgs = new Map();
-      const imgOf = async (id) => { if (!id) return null; if (!imgs.has(id)) imgs.set(id, await load(opts.srcOf(id))); return imgs.get(id); };
       const st = Object.assign({ cutout: null, x: 0, y: 0, s: 1, bg: opts.artId ? 'art' : 'color', bgColor: '#3b2a5a', bgImage: null, frame: 'stone', frameW: 'medium', frameColor: null, popFrom: 9, popTo: 3 }, opts.state || {});
       if (st.bg === 'art' && !opts.artId) st.bg = 'color';
       const back = h('div', { class: 'modal-back t3-back' });
       const prev = h('canvas', { class: 't3-prev', width: W, height: H });
       const stage = h('div', { class: 't3-stage', title: 'Arraste para mover o personagem; a roda do mouse muda o tamanho' }, h('div', { class: 't3-cell' }), prev);
+      let pending = 0, loader = null;
+      async function withLoading(fn) {
+        if (opts.loading && pending++ === 0) { loader = U.loadingDots(); stage.append(loader); }
+        try { return await fn(); }
+        finally { if (opts.loading && --pending === 0) { loader.remove(); loader = null; } }
+      }
+      const imgOf = async (id) => {
+        if (!id) return null;
+        if (!imgs.has(id)) imgs.set(id, withLoading(() => load(opts.srcOf(id))).catch((e) => { imgs.delete(id); throw e; }));
+        return imgs.get(id);
+      };
       const side = h('div', { class: 't3-side' });
       let artAlpha = false;
       const done = (v) => { back.remove(); window.removeEventListener('keydown', key, true); resolve(v); };
@@ -226,7 +236,7 @@
         if (!T.hasAlpha(im)) U.toast('Esta imagem tem fundo. O efeito precisa do personagem sem fundo (PNG transparente): sem isso, ele não sai da moldura.', 'info', 7000);
         build(); paint();
       }
-      const pickFile = async () => { const f = await U.pickFile('image/*'); return f ? opts.storeFile(f) : null; };
+      const pickFile = async () => { const f = await U.pickFile('image/*'); return f ? withLoading(() => opts.storeFile(f)) : null; };
       const seg = (cur, list, onPick) => h('div', { class: 'seg' }, list.map(([k, l]) => h('button', { class: cur === k ? 'on' : '', 'data-t3': k, onclick: () => onPick(k) }, l)));
       function build() {
         side.innerHTML = '';
@@ -324,11 +334,11 @@
             h('button', { class: 'btn', onclick: () => done(null) }, 'Cancelar'),
             h('button', { class: 'btn primary', 'data-t3': 'ok', onclick: ok }, ic('check'), 'Usar este token')))));
       document.body.append(back);
-      (async () => {
+      withLoading(async () => {
         if (opts.artId) { try { artAlpha = T.hasAlpha(await imgOf(opts.artId)); } catch { artAlpha = false; } }
         if (!st.cutout && artAlpha) { await setCutout(opts.artId); return; }
-        build(); paint();
-      })();
+        build(); await paint();
+      }).catch((e) => U.toast(e.message, 'error'));
     });
   };
 

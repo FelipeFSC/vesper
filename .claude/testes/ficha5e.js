@@ -162,7 +162,12 @@ window.addEventListener('load', () => setTimeout(async () => {
     ok(disguise, 'Disguise Self na lista');
     disguise?.click();
     const disguiseText = $('#f5-spell-book')?.textContent || '';
-    for (const value of ['Disguise Self', '1º nível', 'Illusion', 'Conjuração', 'Alcance', 'Componentes', 'Duração', 'Player\'s Handbook (2024)', 'p. 262', 'Classes', 'Wizard']) ok(disguiseText.includes(value), 'Disguise Self mostra ' + value);
+    for (const value of ['Disguise Self', '1º nível', 'Illusion', 'Conjuração', 'Alcance', 'Componentes', 'Duração', "PHB'24", 'p. 262', 'Classes', 'Wizard']) ok(disguiseText.includes(value), 'Disguise Self mostra ' + value);
+    const disguiseSource = $('#f5-spell-book [data-source-chip="XPHB"]');
+    ok(disguiseSource?.textContent === "PHB'24", 'sigla da fonte no livro');
+    disguiseSource?.focus();
+    ok($('#publication-source-tooltip')?.textContent === "Fonte: Player's Handbook (2024)", 'nome completo no tooltip da fonte');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     ok(!/\bnull\b/.test(disguiseText), 'Disguise Self sem null');
     const colors = [
       [['Nível', 'Escola', 'Edição', 'Conjuração', 'Alcance', 'Componentes', 'Duração', 'Ritual', 'Concentração'], 'rgb(180, 163, 255)'],
@@ -197,7 +202,13 @@ window.addEventListener('load', () => setTimeout(async () => {
     for (let i = 0; i < 100 && !$('#f5-spell-book')?.textContent.includes('Componentes'); i++) await W(50);
     const whole = (s) => String(s || '').replace(/\s+/g, ' ').trim();
     const saved = x.dnd5e.magia.list.find((s) => s.name === 'Fireball').text;
-    ok(saved.split(/\n{2,}/).filter(Boolean).every((part) => whole($('#f5-spell-book')?.textContent).includes(whole(part))), 'ficha mostra todo o texto salvo');
+    ok(saved.split(/\n{2,}/).filter(Boolean).every((part) => whole($('#f5-spell-book')?.textContent).includes(whole(App.Descricao.render(part).textContent))), 'ficha mostra todo o texto salvo com as medidas na unidade escolhida');
+    const spellMeasure = $('#f5-spell-book .description-measurement');
+    ok(spellMeasure && /m \(/.test(spellMeasure.textContent), 'medida de magia na unidade métrica e com quadrados');
+    spellMeasure?.focus();
+    ok($('#description-measurement-tooltip')?.textContent.includes('Quadrados do Grid'), 'tooltip de equivalência da magia');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    ok(!$('#description-measurement-tooltip') && $('#f5-spell-book'), 'Escape fecha a medida antes da magia');
     ok($('#f5-spell-book')?.textContent.includes('Componentes') && $('#f5-spell-book')?.textContent.includes('Salvaguarda'), 'ficha consulta os dados completos da magia');
     const panelRect = $('#f5-spell-book').getBoundingClientRect();
     ok(panelRect.right <= innerWidth && panelRect.bottom <= innerHeight, 'livro cabe na tela');
@@ -227,6 +238,19 @@ window.addEventListener('load', () => setTimeout(async () => {
     await tab('caract');
     await pick('feat-add', 'alert', 'alert-xphb');
     ok(F.actors[w.id].dnd5e.talentos.length === 1, 'talento');
+    const talentTitle = $('.f5-feat-row [data-feature-source="Talento"]');
+    ok(talentTitle && getComputedStyle(talentTitle).color === 'rgb(217, 87, 79)', 'talento vermelho na ficha');
+    $('[data-act="feat-new"]').click(); await W(40);
+    const featureIndex = F.actors[w.id].dnd5e.caract.length - 1;
+    for (const [source, expected] of [['Classe', 'rgb(217, 164, 65)'], ['Subclasse', 'rgb(91, 139, 224)'], ['Espécie', 'rgb(79, 178, 122)'], ['Antecedente', 'rgb(184, 135, 99)'], ['Talento', 'rgb(217, 87, 79)']]) {
+      await change($('[data-f="ft-src-' + featureIndex + '"]'), source);
+      const title = $('.f5-feat[data-feat="Nova característica"] .f5-feature-title');
+      ok(title && title.dataset.featureSource === source && getComputedStyle(title).color === expected, 'cor da característica editável: ' + source);
+      if (['Espécie', 'Antecedente', 'Talento'].includes(source)) ok(title && getComputedStyle(title).fontWeight === '700', 'negrito da característica editável: ' + source);
+    }
+    await change($('[data-f="ft-src-' + featureIndex + '"]'), 'Outro');
+    ok($('.f5-feat[data-feat="Nova característica"] .f5-feature-title')?.dataset.featureSource === 'Outro', 'origem Outra sem cor de categoria');
+    $('.f5-feat[data-feat="Nova característica"] [aria-label="Remover"]').click(); await W(40);
     if (shot === 'shotcaract') { $('.f5-feat .f5-link').click(); await W(200); return; }
     noJunk('Características');
     await tab('bio');

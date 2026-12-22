@@ -81,7 +81,9 @@ import { binaryAsset, ImageUrls, setAsset } from '../src/services/image-assets.t
     const list = (App.BESTIARY5E_BOOKS || {})[e.s] || [];
     return list.find((m) => (m.name + '|' + m.source).toLowerCase() === e.k) || null;
   };
-  B.bookName = (s) => (B.books[s] ? B.books[s].name : s);
+  B.bookName = (s) => App.Fontes.registry.lookup(s)?.name || B.books[s]?.name || s;
+  B.available = () => B.list.filter((entry) => App.Fontes.isEnabled(entry.s));
+  const monsterEdition = (m) => m.edition === 'one' ? '2024' : m.edition === 'classic' ? '2014' : App.Fontes.registry.lookup(m.source)?.edition === '5.5e' ? '2024' : '2014';
 
   // ---------- Nome do arquivo ↔ criatura (pasta local) ----------
   const sortKey = (s) => s.split('_').filter(Boolean).sort().join('_');
@@ -164,7 +166,7 @@ import { binaryAsset, ImageUrls, setAsset } from '../src/services/image-assets.t
     if (e.tok) return { url: e.tok, how: 'token' };
     return null;
   };
-  B.coverage = () => B.list.filter((e) => B.imageOf(e)).length;
+  B.coverage = (list = B.list) => list.filter((e) => B.imageOf(e)).length;
   B.link = async function (k, path) { if (path) B.links[k] = path; else delete B.links[k]; await kv('links', B.links); B.emit(); };
   B.file = async (path) => { const hd = B.files.get(path); try { return hd ? await hd.getFile() : null; } catch { return null; } };
   B.showFileImage = async function (img, path, urls) {
@@ -239,27 +241,38 @@ import { binaryAsset, ImageUrls, setAsset } from '../src/services/image-assets.t
   B.plain = (list) => plain(list);
   const text = (t) => units(clean(t));
   // Entradas do 5etools → DOM (texto, listas, tabelas, blocos com nome)
-  function renderEntries(list, depth = 0) {
+  function renderEntries(list, depth = 0, options = { system: App.Units.mode() === 'br' ? 'metric' : 'imperial', original: App.Units.mode() === 'orig' }) {
     const out = [];
+    const D = App.Descricao;
+    const inner = (entries) => renderEntries(entries, depth + 1, options);
     for (const it of [].concat(list || [])) {
       if (it == null) continue;
-      if (typeof it === 'string') { out.push(h('p', {}, text(it))); continue; }
+      if (typeof it !== 'object') { out.push(D.paragraph(clean(it), options)); continue; }
       const t = it.type || 'entries';
-      if (t === 'list') { out.push(h('ul', {}, (it.items || []).map((x) => h('li', {}, typeof x === 'string' ? text(x) : [x.name ? h('b', {}, text(x.name) + '. ') : null, renderEntries(x.entries || x.entry || [], depth + 1)])))); continue; }
-      if (t === 'item') { out.push(h('p', {}, it.name ? h('b', {}, text(it.name) + '. ') : null, ...(it.entries || [it.entry]).map((x) => (typeof x === 'string' ? text(x) : '')))); continue; }
+      if (t === 'list') { out.push(h('ul', {}, (it.items || []).filter((x) => x != null).map((x) => h('li', {}, typeof x !== 'object' ? D.paragraphContent(clean(x), options) : [x.name ? h('strong', {}, D.inline(clean(x.name) + '. ', options)) : null, inner(x.entries || x.entry || [])])))); continue; }
+      if (t === 'item') {
+        const entries = [].concat(it.entries || it.entry || []);
+        if (it.name) {
+          const first = typeof entries[0] === 'string' ? entries.shift() : '';
+          out.push(h('p', {}, h('strong', {}, D.inline(clean(it.name) + '. ', options)), D.inline(clean(first), options)));
+        }
+        out.push(...inner(entries)); continue;
+      }
       if (t === 'table') {
-        out.push(h('table', { class: 'bst-table' }, it.caption ? h('caption', {}, text(it.caption)) : null,
-          it.colLabels ? h('tr', {}, it.colLabels.map((c) => h('th', {}, text(c)))) : null,
-          (it.rows || []).map((r) => h('tr', {}, [].concat(r).map((c) => h('td', {}, typeof c === 'string' || typeof c === 'number' ? text(c) : c && c.roll ? (c.roll.exact != null ? String(c.roll.exact) : `${c.roll.min}–${c.roll.max}`) : renderEntries(c && c.entries ? c.entries : [c], depth + 1)))))));
+        const cell = (c) => c == null ? '' : typeof c !== 'object' ? clean(c) : c.roll ? (c.roll.exact != null ? String(c.roll.exact) : `${c.roll.min}–${c.roll.max}`) : h('div', {}, inner(c.entries || c.entry || [c]));
+        out.push(D.table(it.caption ? clean(it.caption) : '', (it.colLabels || []).map(cell), (it.rows || []).map((r) => [].concat(r?.row || r).map(cell)), options));
         continue;
       }
       if (t === 'image') continue;
-      if (t === 'quote') { out.push(h('blockquote', { class: 'bst-quote' }, renderEntries(it.entries, depth + 1), it.by ? h('div', { class: 'faint' }, '— ' + text(it.by)) : null)); continue; }
-      const inner = renderEntries(it.entries || (it.entry ? [it.entry] : []), depth + 1);
-      out.push(it.name ? h('div', { class: 'bst-ent' }, h(depth ? 'h5' : 'h4', {}, text(it.name)), inner) : h('div', {}, inner));
+      if (t === 'wrapper') { out.push(...inner(it.wrapped)); continue; }
+      if (t === 'quote') { out.push(h('blockquote', { class: 'bst-quote' }, inner(it.entries), it.by ? h('div', { class: 'faint' }, '— ', D.inline(clean(it.by), options)) : null)); continue; }
+      if (t === 'tableGroup') { out.push(...inner(it.tables)); continue; }
+      const body = inner(it.entries || it.items || (it.entry ? [it.entry] : []));
+      out.push(it.name ? h('div', { class: 'bst-ent' }, h(depth ? 'h5' : 'h4', {}, D.inline(clean(it.name), options)), body) : h('div', {}, body));
     }
     return out;
   }
+  B.description = (entries) => h('div', { class: 'description-text f5-text' }, renderEntries(entries, 0, {}));
   // Mesmas entradas em texto puro (para as notas da ficha)
   function plain(list, depth = 0) {
     const L = [];
@@ -444,7 +457,7 @@ import { binaryAsset, ImageUrls, setAsset } from '../src/services/image-assets.t
       text: br(plain(sc.headerEntries || [])), footer: br(plain(sc.footerEntries || [])), groups };
   }
   B.toNpc = function (m) {
-    const ed = /^X/.test(String(m.source || '')) ? '2024' : '2014';
+    const ed = monsterEdition(m);
     const sp = m.speed || {};
     const speed = {};
     for (const k of ['walk', 'fly', 'swim', 'climb', 'burrow']) if (sp[k] != null) speed[k] = ftM(typeof sp[k] === 'object' ? sp[k].number : sp[k]);
@@ -483,7 +496,7 @@ import { binaryAsset, ImageUrls, setAsset } from '../src/services/image-assets.t
       darkvision: dv ? Math.round(Number(dv[1]) / 5) : 0, hpDice: m.hp && m.hp.formula ? m.hp.formula.replace(/\s+/g, '') : null,
       imgStyle: 'token', source: '5etools', bestiaryId: (m.name + '|' + m.source).toLowerCase(), dados5e: JSON.parse(JSON.stringify(m)),
     };
-    const d = R.blank(/^X/.test(String(m.source || '')) ? '2024' : '2014');
+    const d = R.blank(monsterEdition(m));
     for (const k of SHORT) d.abil[k] = m[k] != null ? Number(m[k]) : 10;
     d.npc = B.toNpc(m);
     d.tamanho = d.npc.size;
@@ -551,6 +564,7 @@ import { binaryAsset, ImageUrls, setAsset } from '../src/services/image-assets.t
     if (!mine && !e) return null;
     const found = Object.values(st.actors).find((a) => (mine ? a.mineId === ref.slice(5) : a.bestiaryId === ref && !a.mineId));
     if (found) return found.id;
+    if (e && !App.Fontes.isEnabled(e.s)) throw new Error('A fonte desta criatura está desabilitada.');
     let a;
     if (mine) {
       a = U.clone(mine.actor);
@@ -598,11 +612,14 @@ import { binaryAsset, ImageUrls, setAsset } from '../src/services/image-assets.t
     const q = U.slug(F.q);
     const mine = Object.entries(B.mine).map(([id, m]) => ({ ref: 'mine:' + id, mine: m, name: m.actor.name, kind: m.actor.kind }));
     if (F.only === 'mine') return mine.filter((m) => !q || U.slug(m.name).includes(q));
-    let L = B.list;
+    let L = B.available();
     if (q) L = L.filter((e) => U.slug(e.n).includes(q) || (e.ali || []).some((a) => U.slug(a).includes(q)));
     if (F.type) L = L.filter((e) => (F.type === 'npc' ? e.npc : e.ty.split(/[ /]/).includes(F.type) || e.ty === F.type));
     if (F.size) L = L.filter((e) => e.sz.split('/').includes(F.size));
-    if (F.book) L = L.filter((e) => e.s === F.book);
+    if (F.book != null && F.book !== '') {
+      const selected = new Set((Array.isArray(F.book) ? F.book : [F.book]).map(App.Fontes.registry.canonical));
+      L = L.filter((e) => selected.has(App.Fontes.registry.canonical(e.s)));
+    }
     if (F.cr) { const [a, b] = F.cr.split('-').map(Number); L = L.filter((e) => e.crn != null && e.crn >= a && e.crn <= b); }
     if (F.hideOld) L = L.filter((e) => !e.rep);
     if (F.only === 'noimg') L = L.filter((e) => !B.imageOf(e));
@@ -642,7 +659,8 @@ import { binaryAsset, ImageUrls, setAsset } from '../src/services/image-assets.t
       const draw = () => renderBestiary(w, App, { CR, SIZES, SHORT, sizeText, typeOf, alignOf, crText, lines, units, clean, sign, mod, sections, text, renderEntries });
       if (!w.off) {
         const unsubscribe = B.on(draw);
-        w.off = () => { unsubscribe(); w.imageUrls.clear(); };
+        const offSources = App.Fontes.subscribe(() => { F.book = App.Fontes.clearDisabled(F.book); draw(); });
+        w.off = () => { unsubscribe(); offSources(); w.imageUrls.clear(); };
       }
       draw();
     } catch (err) {

@@ -10,6 +10,23 @@ window.addEventListener('load', () => setTimeout(async () => {
   log.push = (...x) => { Array.prototype.push.apply(log, x); flush(); return log.length; };
   const change = async (el, v, what) => { ok(el, 'campo ' + (what || v)); if (!el) return; el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); await W(40); };
   const click = async (sel, what) => { const el = $(sel); ok(el, 'achou ' + (what || sel)); if (el) el.click(); await W(40); return el; };
+  const until = async (fn) => { for (let i = 0; i < 100 && !fn(); i++) await W(50); return fn(); };
+  const viewArt = async (kind, id, closeBy = 'Escape') => {
+    const r = App.Dados5e.byId[kind].get(id), selector = '[data-art-view="' + kind + '"]';
+    const button = await until(() => $(selector) && !$(selector).disabled && $(selector));
+    ok(button, 'botão de imagem: ' + id); if (!button) return;
+    const src = App.Dados5e.imgUrl(r.img);
+    ok(button.parentElement.querySelector('.a5-hero-img')?.src === src, 'background original de ' + id);
+    button.click();
+    const image = await until(() => $('.a5-image-stage img')?.naturalWidth && $('.a5-image-stage img'));
+    ok(image && image.src === src && getComputedStyle(image).objectFit === 'contain', 'arte completa de ' + id);
+    ok(r.imgCredit ? $('.a5-image-figure figcaption')?.textContent === r.imgCredit : !$('.a5-image-figure figcaption'), 'crédito de ' + id);
+    ok(!$('.a5-image-stage .image-loading'), 'indicador removido de ' + id);
+    if (closeBy === 'Escape') window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    else if (closeBy === 'outside') $('.a5-image-back').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    else $('.a5-image-modal [aria-label="Fechar imagem"]').click();
+    ok(!$('.a5-image-back') && document.activeElement === button, 'fechamento e foco: ' + id);
+  };
   const junk = (where) => { const p = $('.a5-pane'); if (p) ok(!/\bnull\b|\bundefined\b|\bNaN\b|\[object/.test(p.innerText), 'texto estranho no assistente (' + where + '): ' + (p.innerText.match(/.{0,30}(null|undefined|NaN|\[object).{0,20}/) || [''])[0]); };
   const step = async (id) => { junk('antes de ' + id); await click('[data-step="' + id + '"]', 'etapa ' + id); junk(id); };
   const pickModal = async (q, id) => {
@@ -30,15 +47,30 @@ window.addEventListener('load', () => setTimeout(async () => {
     for (let i = 0; i < 200 && !$('.a5-steps'); i++) await W(50);
     ok($('.a5') && $$('.a5-steps button').length >= 8, 'assistente aberto com as etapas');
     ok($('[data-f="a5-ed"]')?.selectedOptions[0].textContent === '5.5e (2024)', 'rótulo da edição 2024');
+    ok($('.a5-house-rules') && !$('[data-f="a5-bg-free-ability"]').checked && !$('[data-f="a5-bg-free-feat"]').checked && !$('[data-f="a5-sp-free-ability"]'), 'Regras da Casa 5.5e inicialmente desligadas');
+    await click('[data-f="a5-bg-free-ability"]'); await click('[data-f="a5-bg-free-feat"]');
+    const legacySources = ['EEPC', 'PSZ', 'PSI', 'PSK', 'PSA', 'PSX', 'PSD'];
+    const sourceChoices = () => $$('.a5-list [data-source-filter]').map((input) => input.dataset.sourceFilter);
+    const cardSources = () => $$('.a5-item [data-source-chip]').map((chip) => chip.dataset.sourceChip);
+    const checkLegacySources = (codes, visible) => {
+      ok(codes.every((code) => sourceChoices().includes(code) === visible && cardSources().includes(code) === visible),
+        (visible ? 'fontes antigas e cartões presentes: ' : 'fontes antigas e cartões ocultos: ') + codes.join(', '));
+    };
     await change($('[data-f="a5-ed"]'), '2014', 'edição 2014');
+    ok($('[data-f="a5-sp-free-ability"]') && !$('[data-f="a5-sp-free-ability"]').checked && !$('[data-f="a5-bg-free-ability"]') && !A5.st.bgFreeFeat && !A5.st.bgFreeAbility, 'Regras da Casa específicas de 5e e limpeza da edição anterior');
+    await click('[data-f="a5-sp-free-ability"]');
     for (const [tab, stepId] of [['species', 'especie'], ['backgrounds', 'antecedente']]) {
       await step(stepId);
+      ok($('.a5-v-grid') && !$('.a5-split'), 'grade inicial em 2014: ' + stepId);
       ok(!$('.a5-list > label'), 'sem checkbox externo em ' + stepId);
       await click('.a5-search-row .f5-source-filter > button', 'Fonte em ' + stepId);
       ok($(`[data-edition-filter="${tab}"]`)?.textContent.includes('Só da edição 5e (2014)'), 'edição 2014 dentro de Fonte em ' + stepId);
+      checkLegacySources(tab === 'species' ? legacySources : ['PSA', 'PSI'], true);
+      ok(!sourceChoices().includes('XPHB') && !cardSources().includes('XPHB'), 'edição 2014 exclui PHB 2024 em ' + stepId);
     }
     await step('regras');
     await change($('[data-f="a5-ed"]'), '2024', 'edição 2024');
+    ok(!A5.st.spFreeAbility && !$('[data-f="a5-bg-free-ability"]').checked && !$('[data-f="a5-bg-free-feat"]').checked, 'trocar para 5.5e limpa a regra racial');
     ok(!$('[data-f="a5-name"]'), 'nome não fica na etapa Regras');
     await change($('[data-f="a5-level"]'), '5');
     await step('classe');
@@ -46,12 +78,20 @@ window.addEventListener('load', () => setTimeout(async () => {
     const cards = $$('.a5-v-grid .a5-item');
     ok(cards.length >= 12, 'grade de classes: ' + cards.length);
     const wizCard = $('.a5-v-grid .a5-item[data-id="wizard-xphb"] .a5-art');
-    ok(wizCard && /ClassesDefault/.test(wizCard.style.backgroundImage) && !wizCard.classList.contains('none'), 'Wizard com a ilustração local');
+    ok(wizCard?.querySelector('img')?.src === App.Dados5e.imgUrl('classes/XPHB/Wizard.webp'), 'Wizard com a ilustração original');
+    ok(wizCard?.querySelector('.image-loading svg')?.children.length === 3, 'SVG de três pontos enquanto a classe carrega');
+    await until(() => wizCard?.querySelector('img')?.naturalWidth && !wizCard?.querySelector('.image-loading'));
+    ok(!wizCard?.querySelector('.image-loading'), 'indicador removido ao carregar a classe');
     const artCard = $('.a5-v-grid .a5-item[data-id="artificer-efa"] .a5-art') || $('.a5-v-grid .a5-item[data-id^="artificer"] .a5-art');
+    await until(() => artCard?.classList.contains('none'));
+    ok(artCard?.classList.contains('none') && !artCard.querySelector('.image-loading'), 'falha da imagem termina no ícone padrão');
     log.push('Artífice: ' + (artCard ? (artCard.querySelector('img') ? 'imagem do 5etools' : artCard.classList.contains('none') ? 'sem imagem (ícone)' : '?') : 'fora da lista'));
     await click('.a5-item[data-id="barbarian-xphb"]', 'Barbarian 2024');
     const color = (sel) => getComputedStyle($(sel)).color;
-    ok($('.a5-hero[data-hero="classes"] .a5-hero-fig') && $('.a5-v-cards .a5-item.on[data-id="barbarian-xphb"]'), 'banner com a ilustração e coluna de cartões');
+    const barbarianCard = $('.a5-v-banners .a5-item.on[data-id="barbarian-xphb"]');
+    ok($('.a5-hero[data-hero="classes"] .a5-hero-img') && barbarianCard && !$('.a5-v-grid'), 'banner com a ilustração e coluna de cartões');
+    ok(barbarianCard?.querySelector('img')?.src === App.Dados5e.imgUrl('classes/XPHB/Barbarian.webp') && getComputedStyle(barbarianCard.querySelector('.a5-rcard-art')).position === 'absolute', 'arte original ao fundo da seleção de classe');
+    await viewArt('classes', 'barbarian-xphb');
     ok($('[data-step="classe"] small')?.textContent === 'Barbarian', 'etapa mostra a classe escolhida');
     ok($('.a5-features-title')?.textContent === 'Características de Barbarian até o nível 5', 'título dinâmico das características');
     ok($('.a5-subtitle')?.textContent === 'Barbarian Subclass (nível 3)', 'título da subclasse');
@@ -59,12 +99,24 @@ window.addEventListener('load', () => setTimeout(async () => {
     ok(color('.a5-subtitle') === 'rgb(91, 139, 224)', 'subclasse azul');
     ok(color('.a5-hit-die') === 'rgb(217, 87, 79)', 'dado de vida vermelho');
     ok(color('.a5-saves') === 'rgb(232, 145, 66)', 'salvaguardas laranja');
+    // Plano 91: exemplo de Druida de nível 8, com todas as proficiências e características.
+    A5.set((s) => { s.classId = 'druid-xphb'; s.subId = 'druid-xphb--land-xphb'; s.level = 8; });
+    const labels = $$('.a5-class-profs strong').map((el) => el.textContent);
+    ok(['Proficiências', 'Armadura:', 'Arma:', 'Ferramenta:', 'Perícia:'].every((label) => labels.includes(label)), 'título e rótulos das proficiências em negrito');
+    const profTitle = $('.a5-profs-title');
+    ok(profTitle && getComputedStyle(profTitle).fontFamily.includes('EB Garamond') && getComputedStyle(profTitle).fontWeight === '700', 'título Proficiências em EB Garamond e negrito');
+    const featureTypography = (el) => { const s = getComputedStyle(el); return s.fontFamily.includes('Inter') && s.fontSize === '13px' && s.fontWeight === '700' && s.textTransform === 'none' && s.letterSpacing === 'normal'; };
+    const primal = $$('summary[data-feature-source="Classe"]').find((el) => el.textContent === 'Nível 1: Primal Order');
+    const land = $$('summary[data-feature-source="Subclasse"]').find((el) => el.textContent === 'Nível 3: Circle of the Land');
+    ok(primal && featureTypography(primal) && getComputedStyle(primal).color === 'rgb(217, 164, 65)', 'título da classe começa pelo nível e usa Inter 13 em negrito e a cor da seção');
+    ok(land && featureTypography(land) && getComputedStyle(land).color === 'rgb(91, 139, 224)', 'título da subclasse começa pelo nível e usa Inter 13 em negrito e a cor da seção');
+    A5.set((s) => { s.classId = 'barbarian-xphb'; s.subId = null; s.level = 5; });
     ok($('.a5-source-filter') || $('.f5-source-filter'), 'filtro de fonte na lista de classes');
     const sourceButton = $('.a5-search-row .f5-source-filter > button');
     const searchInput = $('.a5-search-row .search-box input');
     ok(Math.abs(sourceButton.getBoundingClientRect().height - searchInput.getBoundingClientRect().height) <= 1, 'filtro da mesma altura que a busca');
     await click('.a5-search-row .f5-source-filter > button', 'filtro de fonte');
-    const sourceXphb = [...$$('.a5-search-row .f5-source-menu label')].find((x) => /Player.s Handbook \(2024\)/.test(x.textContent));
+    const sourceXphb = $('.a5-search-row [data-source-filter="XPHB"]')?.closest('label');
     ok(sourceXphb, 'fonte PHB 2024 disponível');
     if (sourceXphb) { sourceXphb.querySelector('input').click(); await W(30); ok(!$('.a5-item[data-id="wizard-xphb"]'), 'filtro exclui livro'); await click('.a5-search-row .f5-source-reset', 'limpar fonte'); }
     ok(!$('.a5-list > label input') && $('[data-edition-filter="classes"] input'), 'edição dentro do menu Fonte');
@@ -72,22 +124,48 @@ window.addEventListener('load', () => setTimeout(async () => {
     ok($$('.a5-search-row .f5-source-group-title').map((x) => x.textContent).includes('5e (2014)') && $$('.a5-search-row .f5-source-group-title').map((x) => x.textContent).includes('5.5e (2024)'), 'livros separados por edição');
     await click('[data-edition-filter="classes"] input', 'voltar à edição 2024');
     await click('.a5-item[data-id="wizard-xphb"]', 'Wizard 2024');
+    ok($('.a5-v-banners .a5-item.on[data-id="wizard-xphb"]') && A5.st.classId === 'wizard-xphb', 'troca de classe nos cartões ilustrados');
     A5.set((s) => { s.hpMethod = 'roll'; s.tab = 'escolhas'; });
     ok($('[data-f="a5-hpr-2"]') && !$('[data-step="regras"] [data-f="a5-hpr-2"]'), 'dados de vida na etapa Escolhas após selecionar classe');
     A5.set((s) => { s.hpMethod = 'avg'; s.tab = 'classe'; });
+    const strip = $('.a5-subs');
+    await until(() => !$('.a5-sub-arrow.next')?.disabled && $('.a5-sub-arrow.prev')?.disabled);
+    ok(strip && strip.scrollWidth > strip.clientWidth && $('.a5-sub-arrow.prev')?.disabled, 'faixa panorâmica com rolagem e limite inicial');
+    ok(getComputedStyle(strip).scrollbarWidth === 'none' && getComputedStyle(strip.querySelector('.a5-sub-name')).color === 'rgb(255, 255, 255)', 'barra horizontal oculta e nomes brancos');
+    await click('.a5-sub-arrow.next', 'avançar subclasses');
+    const distance = strip.firstElementChild.getBoundingClientRect().width + parseFloat(getComputedStyle(strip).columnGap);
+    await until(() => strip.scrollLeft >= distance - 2 && !$('.a5-sub-arrow.prev')?.disabled);
+    ok(strip.scrollLeft > 10, 'seta avança a faixa');
+    await click('.a5-sub-arrow.prev', 'voltar subclasses');
+    await until(() => strip.scrollLeft <= 1);
+    ok(strip.scrollLeft <= 1, 'seta volta ao início');
     await click('[data-sub="wizard-xphb--evoker-xphb"]', 'Evoker');
     ok(A5.st.classId === 'wizard-xphb' && A5.st.subId === 'wizard-xphb--evoker-xphb', 'classe e subclasse');
+    const selectedSub = $('.a5-subcard.on[data-sub="wizard-xphb--evoker-xphb"]');
+    await until(() => selectedSub?.querySelector('img')?.naturalWidth && !selectedSub?.querySelector('.image-loading'));
+    const selectedRect = selectedSub?.getBoundingClientRect(), stripRect = $('.a5-subs')?.getBoundingClientRect();
+    ok(selectedRect && selectedRect.height > selectedRect.width && selectedRect.left >= stripRect.left - 3 && selectedRect.right <= stripRect.right + 3, 'cartão vertical selecionado visível na faixa');
+    ok(getComputedStyle(selectedSub.querySelector('.a5-sub-name')).color === 'rgb(255, 255, 255)', 'nome branco na subclasse selecionada');
+    ok(selectedSub?.getAttribute('aria-pressed') === 'true' && selectedSub?.querySelector('img')?.src === App.Dados5e.imgUrl('classes/XPHB/Evoker Wizard.webp') && !selectedSub.querySelector('.image-loading'), 'seleção ilustrada e carregamento concluído');
+    await viewArt('classes', 'wizard-xphb', 'outside');
+    await viewArt('subclasses', 'wizard-xphb--evoker-xphb', 'button');
     if (shot === 'shotclasse') { await W(300); return; }
     await step('especie');
     ok(!$('.a5-list > label'), 'sem checkbox externo em Espécie');
+    ok($('.a5-v-grid') && !$('.a5-split') && !$('.a5-detail'), 'grade inicial de espécies');
     await click('.a5-search-row .f5-source-filter > button', 'Fonte em Espécie');
     ok($('[data-edition-filter="species"]')?.textContent.includes('Só da edição 5.5e (2024)'), 'edição 2024 dentro de Fonte em Espécie');
+    checkLegacySources(legacySources, false);
     await click('[data-edition-filter="species"] input', 'mostrar espécies das duas edições');
+    checkLegacySources(legacySources, true);
+    ok($('.a5-item[data-id="aarakocra-eepc"] small')?.textContent.includes('5e (2014)'), 'edição inferida exibida no cartão de Aarakocra do EEPC');
     ok($('.a5-item[data-id="elf-phb"]'), 'espécie de 2014 aparece ao mostrar as duas edições');
+    ok($('.a5-item[data-id="aarakocra-dmg"] .a5-rcard-art.none') && !$('.a5-item[data-id="aarakocra-dmg"] .image-loading'), 'espécie sem imagem mostra o ícone padrão');
     await click('[data-edition-filter="species"] input', 'voltar às espécies de 2024');
+    checkLegacySources(legacySources, false);
     ok(!$('.a5-item[data-id="elf-phb"]') && $('.a5-item[data-id="elf-xphb"]'), 'lista de espécies volta a 2024');
     const spSourcesBefore = JSON.stringify(A5.sourceFilters?.species || null);
-    const spXphb = [...$$('.a5-search-row .f5-source-menu label')].find((x) => /Player.s Handbook \(2024\)/.test(x.textContent));
+    const spXphb = $('.a5-search-row [data-source-filter="XPHB"]')?.closest('label');
     ok(spXphb, 'fonte XPHB em Espécie');
     if (spXphb) {
       spXphb.querySelector('input').click(); await W(40);
@@ -98,28 +176,75 @@ window.addEventListener('load', () => setTimeout(async () => {
       await click('.a5-search-row .f5-source-reset', 'limpar fonte em Espécie');
       await click('[data-edition-filter="species"] input', 'voltar à edição 2024');
     }
+    const spSearch = $('.a5-list input[data-f="a5-q-species"]');
+    spSearch.value = 'Elf'; spSearch.dispatchEvent(new Event('input'));
+    const elfCard = $('.a5-v-grid .a5-item[data-id="elf-xphb"]');
+    ok(elfCard && !$('.a5-item[data-id="human-xphb"]'), 'busca preservada nos cartões de espécies');
+    await until(() => elfCard?.querySelector('img')?.naturalWidth && !elfCard?.querySelector('.image-loading'));
+    ok(elfCard?.querySelector('img')?.src === App.Dados5e.imgUrl('races/XPHB/Elf.webp') && !elfCard.querySelector('.image-loading'), 'arte original na grade de espécie, carregamento concluído');
+    spSearch.value = ''; spSearch.dispatchEvent(new Event('input'));
     await click('.a5-item[data-id="elf-xphb"]', 'Elf 2024');
+    ok($('.a5-v-banners .a5-item.on[data-id="elf-xphb"]') && A5.st.speciesId === 'elf-xphb', 'cartão selecionado e espécie aplicada');
+    ok(color('summary[data-feature-source="Espécie"]') === 'rgb(79, 178, 122)', 'características de espécie verdes');
+    ok(getComputedStyle($('summary[data-feature-source="Espécie"]')).fontWeight === '700', 'características de espécie em negrito');
+    await viewArt('species', 'elf-xphb');
     await change($('[data-f="a5-spopt"]'), 'High Elf Lineage', 'linhagem');
     await step('antecedente');
     ok(!$('.a5-list > label'), 'sem checkbox externo em Antecedente');
+    ok($('.a5-v-grid') && !$('.a5-split') && !$('.a5-detail'), 'grade inicial de antecedentes');
+    const failedBg = $('.a5-v-grid .a5-item[data-id="acolyte-xphb"] .a5-rcard-art');
+    ok(failedBg?.querySelector('.image-loading svg')?.children.length === 3, 'carregando imagem do cartão de antecedente');
+    await until(() => failedBg?.classList.contains('none'));
+    ok(failedBg?.classList.contains('none') && !failedBg.querySelector('.image-loading') && getComputedStyle(failedBg.querySelector('.a5-art-ico')).display !== 'none', 'antecedente com falha mostra o ícone e encerra o carregamento');
     await click('.a5-search-row .f5-source-filter > button', 'Fonte em Antecedente');
     ok($('[data-edition-filter="backgrounds"]')?.textContent.includes('Só da edição 5.5e (2024)'), 'edição 2024 dentro de Fonte em Antecedente');
+    checkLegacySources(['PSA', 'PSI'], false);
     await click('[data-edition-filter="backgrounds"] input', 'mostrar antecedentes das duas edições');
+    checkLegacySources(['PSA', 'PSI'], true);
     ok($('.a5-item[data-id="sage-phb"]'), 'antecedente de 2014 aparece ao mostrar as duas edições');
+    ok($('.a5-item[data-id="sage-phb"] .a5-rcard-art.none') && !$('.a5-item[data-id="sage-phb"] .image-loading'), 'antecedente sem imagem mostra o ícone sem carregar');
     await click('[data-edition-filter="backgrounds"] input', 'voltar aos antecedentes de 2024');
+    checkLegacySources(['PSA', 'PSI'], false);
     ok(!$('.a5-item[data-id="sage-phb"]') && $('.a5-item[data-id="sage-xphb"]'), 'lista de antecedentes volta a 2024');
+    const bgSearch = $('.a5-list input[data-f="a5-q-backgrounds"]');
+    bgSearch.value = 'Sage'; bgSearch.dispatchEvent(new Event('input'));
+    const sageCard = $('.a5-v-grid .a5-item[data-id="sage-xphb"]');
+    ok(sageCard && !$('.a5-item[data-id="soldier-xphb"]'), 'busca preservada nos cartões de antecedentes');
+    await until(() => sageCard?.querySelector('img')?.naturalWidth && !sageCard?.querySelector('.image-loading'));
+    ok(sageCard?.querySelector('img')?.src === App.Dados5e.imgUrl('backgrounds/XPHB/Sage.webp') && !sageCard.querySelector('.image-loading'), 'arte original na grade do antecedente, carregamento concluído');
+    bgSearch.value = ''; bgSearch.dispatchEvent(new Event('input'));
     await click('.a5-item[data-id="sage-xphb"]', 'Sage 2024');
+    ok(color('summary[data-feature-source="Antecedente"]') === 'rgb(184, 135, 99)' && color('.a5-profs [data-feature-source="Talento"]') === 'rgb(217, 87, 79)', 'antecedente marrom e talento vermelho');
+    ok(['summary[data-feature-source="Antecedente"]', '.a5-profs [data-feature-source="Talento"]'].every((sel) => getComputedStyle($(sel)).fontWeight === '700'), 'antecedente e talento em negrito');
+    ok($('.a5-v-banners .a5-item.on[data-id="sage-xphb"]') && A5.st.bgId === 'sage-xphb', 'cartão selecionado e antecedente aplicado');
+    await viewArt('backgrounds', 'sage-xphb');
     ok($('.a5-detail details[open]')?.textContent.includes('Texto do antecedente'), 'texto 2024 aberto');
+    ok(!$('[data-f="a5-bg-free-ability"]') && !$('[data-f="a5-bg-free-feat"]'), 'regras da casa não ficam na etapa Antecedente');
+    await step('regras');
     await click('[data-f="a5-bg-free-ability"]', 'atributos livres');
     ok(A5.needs().find((x) => x.key === 'bg:ab')?.blocks[0].weighted.from.length === 6, 'seis atributos liberados');
+    await step('atributos');
+    await change($('[data-f="a5-w-bg:ab0"]'), 'str', '+2 Força livre');
+    await change($('[data-f="a5-w-bg:ab1"]'), 'wis', '+1 Sabedoria livre');
+    const freeBackground = A5.preview().d.abil;
+    ok(freeBackground.str === A5.st.base.str + 2 && freeBackground.wis === A5.st.base.wis + 1, 'atributos livres aplicados separadamente');
+    await step('antecedente');
+    await click('.a5-item[data-id="soldier-xphb"]', 'trocar antecedente com bônus livre');
+    ok(A5.st.bgFreeAbility && !A5.st.ch['bg:ab'], 'trocar antecedente mantém a regra e limpa a distribuição');
+    await click('.a5-item[data-id="sage-xphb"]');
+    await step('regras');
     await click('[data-f="a5-bg-free-ability"]', 'atributos restritos');
     await click('[data-f="a5-bg-free-feat"]', 'talento de Origem livre');
+    await step('antecedente');
     ok((A5.warnings().antecedente || []).some((x) => /Talento de Origem/.test(x)), 'aviso de talento livre pendente');
     await click('[data-bg-feat="0"]', 'escolher Origem'); await pickModal('alert', 'alert-xphb');
     ok(A5.preview().d.talentos.some((t) => t.ref === 'alert-xphb'), 'talento livre na prévia');
+    await click('.a5-item[data-id="soldier-xphb"]', 'trocar antecedente com talento livre');
+    ok(A5.st.bgFreeFeat && !A5.st.ch['bgft:0'] && $('[data-bg-feat="0"]'), 'troca mantém a regra de talento e limpa a escolha');
+    await click('.a5-item[data-id="sage-xphb"]');
     await click('[data-bg-feat="0"]', 'trocar Origem'); await pickModal('magic initiate', 'magic-initiate-xphb');
     ok(A5.needs().some((x) => x.key === 'ft:bgft:0:sg' && x.type === 'group'), 'Magic Initiate livre permite escolher a lista');
-    await click('[data-f="a5-bg-free-feat"]', 'restaurar talento do antecedente');
+    await step('regras'); await click('[data-f="a5-bg-free-feat"]', 'restaurar talento do antecedente');
     ok(A5.preview().d.talentos.some((t) => t.ref === 'magic-initiate-xphb'), 'talento padrão restaurado');
     // Atributos: conjunto padrão + origem (+2 Int, +1 Con)
     await step('atributos');
@@ -156,6 +281,7 @@ window.addEventListener('load', () => setTimeout(async () => {
     await step('magias');
     const alwaysCard = $$('.a5-pane .f5-sec').find((sec) => /Sempre preparadas/.test(sec.querySelector('h3')?.textContent || ''))?.querySelector('.a5-spell');
     ok(alwaysCard?.querySelector('.f5-spell-book-btn'), 'livro nas magias sempre preparadas');
+    ok($$('.a5-spell.on .source-meta').some((meta) => meta.textContent.includes('Talento de Origem: Magic Initiate')), 'origem do talento nas magias sempre preparadas');
     alwaysCard?.querySelector('.f5-spell-book-btn')?.click();
     await W(30);
     ok($('#f5-spell-book')?.textContent.includes(alwaysCard?.querySelector('b')?.textContent), 'livro da magia sempre preparada');
@@ -164,10 +290,37 @@ window.addEventListener('load', () => setTimeout(async () => {
     ok(secs.length === 2, 'truques e preparadas');
     ok(secs[1].querySelector('.a5-spell-level h4') && secs[1].querySelector('.a5-spell-grid .a5-spell') && secs[1].querySelector('.f5-source-filter'), 'magias em seções e cards com filtro');
     ok(getComputedStyle(secs[1].querySelector('.a5-spell-grid')).gridTemplateColumns.split(' ').length === 2, 'grid de magias em duas colunas');
+    const grids = [...secs[1].querySelectorAll('[data-spell-grid]')];
+    const grid = grids.find((el) => el.scrollHeight > el.clientHeight + 1);
+    ok(grid && grids.length > 1 && new Set([...grid.children].map((el) => el.offsetTop)).size > 4, 'rolagem independente por nível');
+    if (grid) {
+      grid.scrollTop = Math.min(90, grid.scrollHeight - grid.clientHeight);
+      const rowOffsets = [...new Set([...grid.children].map((el) => el.offsetTop))];
+      ok(grid.clientHeight < rowOffsets[4] - rowOffsets[0], 'altura máxima de quatro linhas');
+      const saved = grid.scrollTop, key = grid.dataset.spellGrid;
+      const card = [...grid.children].find((el) => el.offsetTop >= saved);
+      const id = card.dataset.spell;
+      card.querySelector('input').click(); await W(30);
+      const rebuilt = $(`[data-spell-grid="${key}"]`);
+      ok(Math.abs(rebuilt.scrollTop - saved) <= 1, 'selecionar magia conserva rolagem do nível');
+      rebuilt.querySelector(`[data-spell="${id}"] input`).click(); await W(30);
+    }
+    await step('magias');
+    const currentSecs = $$('.a5-pane .f5-sec').filter((s) => s.querySelector('.a5-spell-list'));
+    secs.splice(0, secs.length, ...currentSecs);
+    secs[1].querySelector('.f5-source-filter > button').click();
+    const editionFilter = secs[1].querySelector('[data-edition-filter="spells-list"] input');
+    ok(editionFilter?.checked && editionFilter.closest('.f5-source-menu'), 'edição das preparadas dentro de Fonte');
+    editionFilter.click(); await W(20);
+    ok(secs[1].querySelector('[data-edition-filter="spells-list"] input')?.checked === false, 'filtro de edição alternável');
+    secs[1].querySelector('[data-edition-filter="spells-list"] input').click();
+    secs[1].querySelector('.f5-source-filter > button').click();
     const spellSearch = secs[1].querySelector('.a5-search-row input');
     spellSearch.value = 'shield'; spellSearch.dispatchEvent(new Event('input')); await W(20);
     ok(secs[1].querySelector('.a5-spell[data-spell="shield-xphb"]'), 'busca de magias');
     const shield = secs[1].querySelector('.a5-spell[data-spell="shield-xphb"]');
+    const shieldMeta = shield.querySelector('.source-meta');
+    ok(shieldMeta.textContent.includes('reação') && shieldMeta.textContent.includes('V, S') && shieldMeta.lastElementChild?.hasAttribute('data-source-chip'), 'conjuração, componentes e chip ao final');
     const beforeBook = JSON.stringify(A5.st.spells);
     shield.querySelector('.f5-spell-book-btn').click();
     ok($('#f5-spell-book')?.textContent.includes(App.Dados5e.byId.spells.get('shield-xphb').description), 'descrição completa no livro do assistente');
@@ -178,7 +331,7 @@ window.addEventListener('load', () => setTimeout(async () => {
     document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     ok(!$('#f5-spell-book'), 'clique fora fecha livro');
     secs[1].querySelector('.f5-source-filter > button').click();
-    const spellSource = [...secs[1].querySelectorAll('.f5-source-menu label')].find((x) => /Player.s Handbook \(2024\)/.test(x.textContent));
+    const spellSource = secs[1].querySelector('[data-source-filter="XPHB"]')?.closest('label');
     ok(spellSource, 'fonte disponível para magias');
     if (spellSource) { spellSource.querySelector('input').click(); await W(20); ok(!secs[1].querySelector('.a5-spell[data-spell="shield-xphb"]'), 'busca e fonte combinadas'); secs[1].querySelector('.f5-source-reset').click(); }
     spellSearch.value = ''; spellSearch.dispatchEvent(new Event('input')); await W(20);
@@ -188,6 +341,15 @@ window.addEventListener('load', () => setTimeout(async () => {
     await step('equip');
     for (let i = 0; i < 300 && !$('[data-eq]'); i++) await W(50);
     await click('[data-eq="cls0=A"]', 'pacote A da classe'); await click('[data-eq="bg0=A"]', 'pacote A do antecedente');
+    const equipmentBook = $('.a5-equipment-details .f5-item-book-btn');
+    ok(equipmentBook, 'livro nos equipamentos de classe e antecedente');
+    equipmentBook?.click();
+    ok($('#f5-item-book')?.textContent.includes(equipmentBook.dataset.itemName), 'descrição do equipamento inicial');
+    App.Ficha5e.closeSpellBook();
+    await click('[data-act="a5-trinket-roll"]', 'bugiganga inicial');
+    await click('[data-magic-slot="Common:0"] [data-act="a5-magic-pick"]', 'item comum inicial'); await pickModal('potion of healing', 'g-potions-of-healing-xdmg');
+    await change($('[data-f="f5-item-version"]'), 'potion-of-healing-xdmg', 'versão da poção'); await click('[data-act="f5-item-confirm"]', 'confirmar poção');
+    await click('[data-magic-slot="Uncommon:0"] [data-act="a5-magic-pick"]', 'item incomum inicial'); await pickModal('bag of holding', 'bag-of-holding-xdmg');
     // ===== Plano 84: Aparência =====
     await step('aparencia');
     await change($('[data-f="a5-name"]'), 'Lia Folhaverde');
@@ -238,6 +400,12 @@ window.addEventListener('load', () => setTimeout(async () => {
     const prevAc = $('.a5-sheet [data-box="ac"] b')?.textContent;
     const tabBtn = [...$$('.a5-sheet button')].find((b) => /Magias/.test(b.textContent));
     if (tabBtn) { tabBtn.click(); await W(80); ok($('.a5-sheet .f5-spell'), 'aba Magias da prévia abre'); }
+    await click('.a5-sheet [data-tab5="caract"]', 'Características na prévia');
+    for (const [src, expected] of [['Classe', 'rgb(217, 164, 65)'], ['Subclasse', 'rgb(91, 139, 224)'], ['Espécie', 'rgb(79, 178, 122)'], ['Talento', 'rgb(217, 87, 79)']]) {
+      const title = $('.a5-sheet .f5-feat-row [data-feature-source="' + src + '"]');
+      ok(title && getComputedStyle(title).color === expected, 'cor da origem no Resumo: ' + src);
+    }
+    await click('.a5-sheet [data-tab5="magias"]', 'voltar à prévia de magias');
     const W1 = A5.warnings();
     log.push('avisos no resumo: ' + JSON.stringify(W1));
     ok(!Object.keys(W1).length, 'sem avisos');
@@ -258,6 +426,7 @@ window.addEventListener('load', () => setTimeout(async () => {
     const names = d.magia.list.map((s) => s.name);
     ok(names.includes('Detect Magic') && names.includes('Misty Step') && names.includes('Mage Hand') && names.includes('Magic Missile'), 'magias da linhagem e do Magic Initiate');
     ok(d.itens.some((x) => x.name === 'Quarterstaff') && d.moedas.gp > 0, 'equipamento e ouro');
+    ok(d.itens.some((x) => x.category === 'Bugiganga') && d.itens.some((x) => x.ref === 'potion-of-healing-xdmg') && d.itens.some((x) => x.ref === 'bag-of-holding-xdmg'), 'bugiganga e itens mágicos na ficha');
     ok(d.caract.some((f) => f.name === 'Potent Cantrip') && d.caract.some((f) => f.name === 'Arcane Recovery') && d.caract.some((f) => f.source === 'Espécie'), 'características');
     log.push('Lia: ' + d.classes[0].name + ' ' + d.classes[0].level + ' · PV ' + c.hpMax + ' · CA ' + c.ac + ' · Int ' + d.abil.int + ' · CD ' + c.spell.dc + ' · magias ' + names.length + ' · itens ' + d.itens.map((x) => x.name).join(', ') + ' · PO ' + d.moedas.gp);
     // Dano antes de subir: o PV atual cai
@@ -293,14 +462,22 @@ window.addEventListener('load', () => setTimeout(async () => {
     await change($('[data-f="a5-ed"]'), '2014', 'edição');
     await change($('[data-f="a5-level"]'), '4');
     await step('classe'); await click('.a5-item[data-id="fighter-phb"]', 'Fighter 2014');
+    await viewArt('classes', 'fighter-phb');
     await step('especie'); await click('.a5-item[data-id="dwarf-phb"]', 'Dwarf 2014');
     await change($('[data-f="a5-spopt"]'), 'Hill', 'Hill');
     await step('antecedente'); await click('.a5-item[data-id="soldier-phb"]', 'Soldier 2014');
+    ok(!$('.a5-hero[data-hero="backgrounds"] .image-loading') && !$('.a5-hero[data-hero="backgrounds"] [data-art-view]'), 'antecedente sem ilustração não tem indicador nem botão');
     await step('atributos');
     await click('[data-method="pointbuy"]', 'compra de pontos');
     await change($('[data-f="a5-pb-str"]'), '15', 'For 15'); await change($('[data-f="a5-pb-con"]'), '14', 'Con 14'); await change($('[data-f="a5-pb-dex"]'), '13', 'Des 13');
     P = A5.preview();
     ok(A5.st.base.str === 15 && A5.st.base.con === 14 && P.d.abil.con === 16 && P.d.abil.wis === 9, 'compra de pontos e anão da colina (+2 Con, +1 Sab): ' + JSON.stringify(P.d.abil));
+    await step('regras'); await click('[data-f="a5-sp-free-ability"]', 'bônus raciais livres');
+    await step('atributos');
+    await change($('[data-f="a5-w-sp:ab0"]'), 'con', '+2 Con');
+    await change($('[data-f="a5-w-sp:ab1"]'), 'str', '+1 For');
+    P = A5.preview();
+    ok(P.d.abil.con === 16 && P.d.abil.str === 16 && P.d.abil.wis === 8 && A5.st.base.str === 15, 'redistribuição livre do anão sem duplicar bônus nem gastar pontos');
     log.push('compra: ' + JSON.stringify(A5.st.base) + ' · avisos atributos ' + JSON.stringify(A5.warnings().atributos || []));
     await step('escolhas');
     log.push('escolhas do Fighter 4: ' + A5.needs().map((x) => x.key + '(' + x.type + ')').join(', '));
@@ -310,6 +487,11 @@ window.addEventListener('load', () => setTimeout(async () => {
     if (fs) { await click('[data-pick="' + fs.key + '"]', 'escolher estilo'); await pickModal('defense', 'defense-phb'); }
     await click('[data-asi="asi:4=feat"]', 'talento no 4');
     await click('[data-pickfeat="asi:4"]', 'escolher talento'); await pickModal('tough', 'tough-phb');
+    const featBook = $('[data-choice="asi:4"] .f5-feat-book-btn');
+    ok(featBook && !$('[data-choice="asi:4"] details'), 'talento usa livro em vez de texto expansível');
+    featBook?.click();
+    ok($('#f5-feat-book')?.textContent.includes('Tough'), 'livro do talento selecionado');
+    App.Ficha5e.closeSpellBook();
     const txt = A5.needs().filter((x) => x.type === 'text');
     for (const t of txt) { const inp = $('[data-f="a5-t-' + t.key + '0"]'); await change(inp, t.kind === 'language' ? 'Giant' : 'Dice Set', t.key); }
     const tool = A5.needs().find((y) => y.key === 'sp:pf0');
@@ -319,6 +501,7 @@ window.addEventListener('load', () => setTimeout(async () => {
     for (let i = 0; i < 300 && !$('[data-eq]'); i++) await W(50);
     await click('[data-eq="cls0=A"]', 'Chain Mail'); await click('[data-eq="cls1=A"]', 'arma marcial e escudo');
     await change($('[data-f="a5-eqp-cls10"]'), 'longsword-phb', 'arma marcial');
+    await click('[data-act="a5-trinket-roll"]', 'bugiganga de 2014');
     log.push('avisos do Fighter: ' + JSON.stringify(A5.warnings()));
     ok(!Object.keys(A5.warnings()).length, 'Fighter sem avisos');
     await step('aparencia');
@@ -330,6 +513,7 @@ window.addEventListener('load', () => setTimeout(async () => {
     d = a.dnd5e; c = App.Regras5e.calc(a);
     ok(!a.art && !a.img, 'Torvin sem imagens');
     ok(d.edicao === '2014' && d.classes[0].name === 'Fighter' && d.especie.option === 'Hill', 'Torvin 2014');
+    ok(d.abil.str === 16 && d.abil.con === 16 && d.abil.wis === 8, 'bônus raciais livres persistidos na ficha');
     ok($$('.f5 .badge').some((badge) => badge.textContent === '5e (2014)'), 'rótulo 2014 na ficha');
     ok(d.hp.perLevel === 3, 'PV extra por nível: Dwarven Toughness 1 + Tough 2 = 3 (' + d.hp.perLevel + ')');
     ok(c.hpMax === 10 + 3 + 3 * (6 + 3) + 3 * 4, 'PV 52 (Con 16): ' + c.hpMax);
@@ -342,7 +526,7 @@ window.addEventListener('load', () => setTimeout(async () => {
     await A5.open({});
     A5.set((s) => { s.classId = 'cleric-xphb'; s.level = 3; s.tab = 'classe'; });
     ok($('[data-sub="cleric-xphb--life-xphb"]') && !$('[data-sub="cleric-xphb--life-phb"]') && !$('.a5-source-row'), 'subclasses respeitam a edição e não têm filtro Fonte próprio');
-    ok(getComputedStyle($('.a5-subtitle')).color === getComputedStyle(document.documentElement).getPropertyValue('--gold').trim() || getComputedStyle($('.a5-subtitle')).color === 'rgb(210, 162, 76)', 'título da subclasse amarelo');
+    ok(getComputedStyle($('.a5-subtitle')).color === 'rgb(91, 139, 224)', 'título da subclasse azul');
     await click('.a5-search-row .f5-source-filter > button', 'filtro da classe');
     await click('[data-edition-filter="classes"] input', 'mostrar subclasses das duas edições');
     ok($('[data-sub="cleric-xphb--life-xphb"]')?.textContent.includes('(5.5e)') && $('[data-sub="cleric-xphb--life-phb"]')?.textContent.includes('(5e)'), 'subclasses homônimas identificadas');

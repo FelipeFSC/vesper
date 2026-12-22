@@ -89,6 +89,63 @@ window.addEventListener('load', () => setTimeout(async () => {
       const i = T.i, st = T.steps[i]; await W(300);
       const spot = st.spot ? (!document.querySelector('#tut-spot').hidden ? 'spot ok' : 'SEM SPOT') : '-';
       if (actions[i]) await actions[i]();
+      if (st.title === 'Leia o texto das magias') {
+        const button = App.Ficha5e.spellBookButton({ name: 'Teste', description: 'Range: 30 feet.' });
+        document.querySelector('#tut-panel').append(button);
+        button.click();
+        const measure = q('#f5-spell-book .description-measurement');
+        if (!measure) throw new Error('medida da descrição não apareceu');
+        measure.focus();
+        if (!q('#description-measurement-tooltip')?.textContent.includes('Quadrados do Grid')) throw new Error('equivalência da medida não abriu');
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        if (q('#description-measurement-tooltip') || !q('#f5-spell-book')) throw new Error('Escape não fechou somente a equivalência');
+        App.Ficha5e.closeSpellBook(); button.remove();
+      }
+      if (st.title === 'Veja as ilustrações do personagem') {
+        await App.Assist5e.open({});
+        for (const [step, id] of [['especie', 'elf-xphb'], ['antecedente', 'sage-xphb']]) {
+          App.Assist5e.set((s) => { s.tab = step; });
+          if (!q('.a5-v-grid')) throw new Error('grade inicial não abriu em ' + step);
+          click('.a5-v-grid [data-id="' + id + '"]');
+          if (!q('.a5-v-banners') || !q('.a5-detail')) throw new Error('detalhes não abriram em ' + step);
+        }
+        App.Assist5e.set((s) => { s.tab = 'classe'; s.classId = 'fighter-xphb'; });
+        for (let k = 0; k < 100 && !q('[data-art-view="classes"]:not(:disabled)'); k++) await W(50);
+        click('[data-art-view="classes"]:not(:disabled)');
+        if (!q('.a5-image-modal')) throw new Error('modal de ilustração não abriu');
+        click('.a5-image-modal [aria-label="Fechar imagem"]');
+        App.Assist5e.close();
+      }
+      if (st.title === 'Regras da Casa do personagem') {
+        await App.Assist5e.open({});
+        click('[data-f="a5-bg-free-ability"]');
+        click('[data-f="a5-bg-free-feat"]');
+        if (!App.Assist5e.st.bgFreeAbility || !App.Assist5e.st.bgFreeFeat) throw new Error('Regras da Casa de 5.5e não ativaram');
+        const ed = q('[data-f="a5-ed"]');
+        ed.value = '2014'; ed.dispatchEvent(new Event('change', { bubbles: true }));
+        click('[data-f="a5-sp-free-ability"]');
+        if (!App.Assist5e.st.spFreeAbility || App.Assist5e.st.bgFreeAbility || App.Assist5e.st.bgFreeFeat) throw new Error('Regra da Casa de 5e ou limpeza de edição falhou');
+        App.Assist5e.close();
+      }
+      if (st.title === 'Bugigangas e equipamento mágico inicial') {
+        await App.Assist5e.open({});
+        if (!q('[data-f="a5-initial-trinkets"]').checked || !q('[data-f="a5-initial-magic"]').checked) throw new Error('Equipamentos iniciais desmarcados');
+        App.Assist5e.set((s) => { s.level = 2; s.tab = 'equip'; });
+        for (let k = 0; k < 100 && !q('[data-act="a5-trinket-roll"]'); k++) await W(50);
+        click('[data-act="a5-trinket-roll"]'); click('[data-act="a5-magic-roll"]');
+        const items = App.Assist5e.preview().d.itens;
+        if (!items.some((item) => item.category === 'Bugiganga') || !items.some((item) => item.magic && item.rarity === 'Common')) throw new Error('Equipamento inicial não entrou no inventário');
+        App.Assist5e.close();
+      }
+      if (st.title === 'Escolha as fontes de conteúdo') {
+        click('#table-sources'); await W(500);
+        if (!q('.source-settings-back')) throw new Error('Fontes de Conteúdo não abriu');
+        q('.source-settings [data-source-action="XPHB"]').focus(); await W(100);
+        if (!q('#publication-source-tooltip')?.textContent.includes('Player')) throw new Error('Tooltip da fonte não abriu');
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        click('.source-settings [data-source-action="XPHB"]'); await W(100);
+        click('.source-settings .modal-foot button');
+      }
       // Plano 70: o resultado das rolagens chega depois dos dados (2,4 s, em fila); espera o passo concluir (até 10 s)
       if (st.done) { await W(600); for (let k = 0; k < 47 && T.i === i && !T.doneAt; k++) await W(200); } else await W(200);
       let res;
