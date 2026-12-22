@@ -234,7 +234,8 @@ try {
       await level.selectOption('5');
       await step('equip');
       await table.waitFor();
-      assert.equal(await table.inputValue(), 'trinket-xphb');
+      assert.equal(await table.inputValue(), 'all');
+      assert.equal(await page.locator('[data-f="a5-magic-edition-only"]').isChecked(), true);
       assert.equal(await slots.count(), 2);
       await table.selectOption('all');
       const rollButton = page.locator('[data-act="a5-trinket-roll"]');
@@ -316,7 +317,8 @@ try {
       assert.equal(await scenario.locator('xpath=..').locator('input:checked').count(), 1);
       await step('equip');
       assert.equal(await slots.count(), 1);
-      assert.equal(await table.inputValue(), 'trinket-phb');
+      assert.equal(await table.inputValue(), 'all');
+      assert.equal(await page.locator('[data-f="a5-magic-edition-only"]').isChecked(), true);
       await table.selectOption('trinket-cos');
       await page.locator('[data-act="a5-trinket-roll"]').click();
       assert.equal((await preview()).itens.find((item) => item.category === 'Bugiganga').source, 'CoS');
@@ -481,15 +483,16 @@ try {
       for (const [tab, codes] of [['species', legacy], ['backgrounds', ['PSA', 'PSI']], ['feats', ['PSK', 'PSX']]]) {
         const modal = await pick(tab, '2024');
         await assertSources(modal, codes, false);
-        const filter = modal.locator('.f5-pick-opts input[type="checkbox"]');
+        const filter = modal.locator(`[data-edition-filter="${tab}"] input`);
         const toggleMenu = () => modal.locator('.f5-source-filter > button').click();
-        await toggleMenu();
+        if (tab !== 'feats') await toggleMenu();
+        else assert.equal(await filter.locator('xpath=ancestor::*[contains(@class,"f5-source-menu")]').count(), 1);
         await filter.uncheck();
-        await toggleMenu();
+        if (tab !== 'feats') await toggleMenu();
         await assertSources(modal, codes, true);
-        await toggleMenu();
+        if (tab !== 'feats') await toggleMenu();
         await filter.check();
-        await toggleMenu();
+        if (tab !== 'feats') await toggleMenu();
         await assertSources(modal, codes, false);
         await modal.locator('.win-head button').click();
         const old = await pick(tab, '2014');

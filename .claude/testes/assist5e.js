@@ -281,6 +281,7 @@ window.addEventListener('load', () => setTimeout(async () => {
     await step('magias');
     const alwaysCard = $$('.a5-pane .f5-sec').find((sec) => /Sempre preparadas/.test(sec.querySelector('h3')?.textContent || ''))?.querySelector('.a5-spell');
     ok(alwaysCard?.querySelector('.f5-spell-book-btn'), 'livro nas magias sempre preparadas');
+    ok($$('.a5-spell.on .source-meta').some((meta) => meta.textContent.includes('Talento de Origem: Magic Initiate')), 'origem do talento nas magias sempre preparadas');
     alwaysCard?.querySelector('.f5-spell-book-btn')?.click();
     await W(30);
     ok($('#f5-spell-book')?.textContent.includes(alwaysCard?.querySelector('b')?.textContent), 'livro da magia sempre preparada');
@@ -289,10 +290,37 @@ window.addEventListener('load', () => setTimeout(async () => {
     ok(secs.length === 2, 'truques e preparadas');
     ok(secs[1].querySelector('.a5-spell-level h4') && secs[1].querySelector('.a5-spell-grid .a5-spell') && secs[1].querySelector('.f5-source-filter'), 'magias em seções e cards com filtro');
     ok(getComputedStyle(secs[1].querySelector('.a5-spell-grid')).gridTemplateColumns.split(' ').length === 2, 'grid de magias em duas colunas');
+    const grids = [...secs[1].querySelectorAll('[data-spell-grid]')];
+    const grid = grids.find((el) => el.scrollHeight > el.clientHeight + 1);
+    ok(grid && grids.length > 1 && new Set([...grid.children].map((el) => el.offsetTop)).size > 4, 'rolagem independente por nível');
+    if (grid) {
+      grid.scrollTop = Math.min(90, grid.scrollHeight - grid.clientHeight);
+      const rowOffsets = [...new Set([...grid.children].map((el) => el.offsetTop))];
+      ok(grid.clientHeight < rowOffsets[4] - rowOffsets[0], 'altura máxima de quatro linhas');
+      const saved = grid.scrollTop, key = grid.dataset.spellGrid;
+      const card = [...grid.children].find((el) => el.offsetTop >= saved);
+      const id = card.dataset.spell;
+      card.querySelector('input').click(); await W(30);
+      const rebuilt = $(`[data-spell-grid="${key}"]`);
+      ok(Math.abs(rebuilt.scrollTop - saved) <= 1, 'selecionar magia conserva rolagem do nível');
+      rebuilt.querySelector(`[data-spell="${id}"] input`).click(); await W(30);
+    }
+    await step('magias');
+    const currentSecs = $$('.a5-pane .f5-sec').filter((s) => s.querySelector('.a5-spell-list'));
+    secs.splice(0, secs.length, ...currentSecs);
+    secs[1].querySelector('.f5-source-filter > button').click();
+    const editionFilter = secs[1].querySelector('[data-edition-filter="spells-list"] input');
+    ok(editionFilter?.checked && editionFilter.closest('.f5-source-menu'), 'edição das preparadas dentro de Fonte');
+    editionFilter.click(); await W(20);
+    ok(secs[1].querySelector('[data-edition-filter="spells-list"] input')?.checked === false, 'filtro de edição alternável');
+    secs[1].querySelector('[data-edition-filter="spells-list"] input').click();
+    secs[1].querySelector('.f5-source-filter > button').click();
     const spellSearch = secs[1].querySelector('.a5-search-row input');
     spellSearch.value = 'shield'; spellSearch.dispatchEvent(new Event('input')); await W(20);
     ok(secs[1].querySelector('.a5-spell[data-spell="shield-xphb"]'), 'busca de magias');
     const shield = secs[1].querySelector('.a5-spell[data-spell="shield-xphb"]');
+    const shieldMeta = shield.querySelector('.source-meta');
+    ok(shieldMeta.textContent.includes('reação') && shieldMeta.textContent.includes('V, S') && shieldMeta.lastElementChild?.hasAttribute('data-source-chip'), 'conjuração, componentes e chip ao final');
     const beforeBook = JSON.stringify(A5.st.spells);
     shield.querySelector('.f5-spell-book-btn').click();
     ok($('#f5-spell-book')?.textContent.includes(App.Dados5e.byId.spells.get('shield-xphb').description), 'descrição completa no livro do assistente');
@@ -313,6 +341,11 @@ window.addEventListener('load', () => setTimeout(async () => {
     await step('equip');
     for (let i = 0; i < 300 && !$('[data-eq]'); i++) await W(50);
     await click('[data-eq="cls0=A"]', 'pacote A da classe'); await click('[data-eq="bg0=A"]', 'pacote A do antecedente');
+    const equipmentBook = $('.a5-equipment-details .f5-item-book-btn');
+    ok(equipmentBook, 'livro nos equipamentos de classe e antecedente');
+    equipmentBook?.click();
+    ok($('#f5-item-book')?.textContent.includes(equipmentBook.dataset.itemName), 'descrição do equipamento inicial');
+    App.Ficha5e.closeSpellBook();
     await click('[data-act="a5-trinket-roll"]', 'bugiganga inicial');
     await click('[data-magic-slot="Common:0"] [data-act="a5-magic-pick"]', 'item comum inicial'); await pickModal('potion of healing', 'g-potions-of-healing-xdmg');
     await change($('[data-f="f5-item-version"]'), 'potion-of-healing-xdmg', 'versão da poção'); await click('[data-act="f5-item-confirm"]', 'confirmar poção');
@@ -454,6 +487,11 @@ window.addEventListener('load', () => setTimeout(async () => {
     if (fs) { await click('[data-pick="' + fs.key + '"]', 'escolher estilo'); await pickModal('defense', 'defense-phb'); }
     await click('[data-asi="asi:4=feat"]', 'talento no 4');
     await click('[data-pickfeat="asi:4"]', 'escolher talento'); await pickModal('tough', 'tough-phb');
+    const featBook = $('[data-choice="asi:4"] .f5-feat-book-btn');
+    ok(featBook && !$('[data-choice="asi:4"] details'), 'talento usa livro em vez de texto expansível');
+    featBook?.click();
+    ok($('#f5-feat-book')?.textContent.includes('Tough'), 'livro do talento selecionado');
+    App.Ficha5e.closeSpellBook();
     const txt = A5.needs().filter((x) => x.type === 'text');
     for (const t of txt) { const inp = $('[data-f="a5-t-' + t.key + '0"]'); await change(inp, t.kind === 'language' ? 'Giant' : 'Dice Set', t.key); }
     const tool = A5.needs().find((y) => y.key === 'sp:pf0');

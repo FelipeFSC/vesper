@@ -267,10 +267,17 @@
 .a5-hprolls { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
 .a5-hprolls > small { flex-basis: 100%; }
 .a5-hprolls .f5-f { width: 80px; }
-.a5-spell-list { display: flex; flex-direction: column; gap: 12px; max-height: 340px; overflow-y: auto; }
+.a5-spell-list { display: flex; flex-direction: column; gap: 12px; }
 .a5-spell-level { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .a5-spell-level h4 { margin: 0; font: 600 15px var(--serif); }
-.a5-spell-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.a5-spell-grid { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-content: start; overflow-y: auto; scrollbar-gutter: stable; }
+.a5-equipment-options { display: grid; gap: 8px; }
+.a5-equipment-option { display: flex; align-items: center; gap: 8px; }
+.a5-equipment-option > .chip { flex: 0 0 auto; }
+.a5-equipment-details { gap: 6px 12px; font-size: 12px; }
+.a5-equipment-details:empty { display: none; }
+.a5-equipment-choice { align-items: end; }
+.a5-equipment-choice > .f5-f { flex: 1; min-width: 0; }
 .a5-spell { display: flex; align-items: flex-start; gap: 8px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel2); cursor: pointer; font-size: 13px; min-width: 0; }
 .a5-spell-select { position: relative; display: flex; align-items: flex-start; gap: 8px; flex: 1; min-width: 0; cursor: pointer; }
 .a5-spell input { margin-top: 2px; flex: 0 0 auto; }

@@ -125,3 +125,4 @@ A partir da versão 1.0, **cada tarefa começa com um plano** nesta pasta. O usu
 | 99 | [Organização das Regras da Casa](99-organizacao-das-regras-da-casa.md) | Concluído |
 | 100 | [Bugigangas e equipamento mágico inicial](100-bugigangas-e-equipamento-magico-inicial.md) | Concluído |
 | 101 | [Ajustes na etapa Equipamento](101-selecao-de-equipamento-inicial.md) | Concluído |
+| 102 | [Melhorias na seleção de talentos, equipamentos e magias](102-melhorias-selecao-personagem.md) | Concluído |

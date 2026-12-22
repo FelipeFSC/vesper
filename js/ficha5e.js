@@ -176,15 +176,15 @@ import { filterMagicTree } from '../src/domain/starting-equipment.mjs';
     return s.text && s.text !== catalogText ? Object.assign({}, record, { text: s.text }) : record;
   }).catch(() => s) : s;
   function bookButton(record, attrs, kind, content) {
-    const isSpell = kind === 'spell', id = isSpell ? 'f5-spell-book' : 'f5-item-book';
-    const name = isSpell ? 'magia' : 'item';
-    return iconBtn('book-open', 'Ler descrição completa ' + (isSpell ? 'da magia' : 'do item'), (event) => {
+    const name = { spell: 'magia', item: 'item', feat: 'talento' }[kind];
+    const id = 'f5-' + kind + '-book', label = (kind === 'spell' ? 'da ' : 'do ') + name;
+    return iconBtn('book-open', 'Ler descrição completa ' + label, (event) => {
     event.preventDefault();
     event.stopPropagation();
     const button = event.currentTarget;
     if (spellBook && spellBook.button === button) { F5.closeSpellBook(); return; }
     F5.closeSpellBook();
-    const panel = h('div', { class: 'f5-spell-book', id, role: 'dialog', 'aria-label': 'Descrição ' + (isSpell ? 'da magia' : 'do item'), tabindex: '-1' });
+    const panel = h('div', { class: 'f5-spell-book', id, role: 'dialog', 'aria-label': 'Descrição ' + label, tabindex: '-1' });
     const outside = (e) => { if (!panel.contains(e.target) && !button.contains(e.target)) F5.closeSpellBook(); };
     const escape = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); F5.closeSpellBook(true); } };
     const reposition = () => {
@@ -208,16 +208,22 @@ import { filterMagicTree } from '../src/domain/starting-equipment.mjs';
     window.addEventListener('resize', reposition);
     if (typeof record === 'function') Promise.resolve().then(record).then((resolved) => {
       if (spellBook?.panel !== panel) return;
-      content(panel, resolved || { name: isSpell ? button.dataset.spellName : button.dataset.itemName });
+      content(panel, resolved || { name: button.getAttribute('data-' + kind + '-name') });
       reposition();
     }).catch(() => {
-      if (spellBook?.panel === panel) content(panel, { name: isSpell ? button.dataset.spellName : button.dataset.itemName });
+      if (spellBook?.panel === panel) content(panel, { name: button.getAttribute('data-' + kind + '-name') });
     });
-    }, Object.assign({ class: 'icon-btn f5-spell-book-btn' + (isSpell ? '' : ' f5-item-book-btn'), type: 'button', 'aria-expanded': 'false', 'aria-controls': id,
+    }, Object.assign({ class: 'icon-btn f5-spell-book-btn' + (kind === 'spell' ? '' : ' f5-' + kind + '-book-btn'), type: 'button', 'aria-expanded': 'false', 'aria-controls': id,
       ['data-' + kind + '-name']: typeof record === 'function' ? '' : record?.name || name }, attrs));
   }
   F5.spellBookButton = (spell, attrs = {}) => bookButton(spell, attrs, 'spell', spellBookContent);
   F5.itemBookButton = (item, attrs = {}) => bookButton(item, attrs, 'item', itemBookContent);
+  F5.featBookButton = (feat, attrs = {}) => bookButton(feat, attrs, 'feat', (panel, record) => {
+    const r = record || {};
+    panel.replaceChildren(h('b', { class: 'f5-spell-book-title' }, r.name || 'Talento'),
+      h('small', { class: 'muted source-meta' }, r.category, sourceChip(r.source, { detail: true })),
+      r.description ? textView(r.description) : h('p', { class: 'muted' }, 'Descrição não disponível no cadastro.'));
+  });
 
   // ---------- Escolher de um cadastro ----------
   const SUB = {
@@ -238,7 +244,9 @@ import { filterMagicTree } from '../src/domain/starting-equipment.mjs';
     const list = h('div', { class: 'f5-pick-list' }, h('p', { class: 'muted' }, 'Abrindo o cadastro…'));
     let q = '', all = [], edOnly = !!opts.edition, extra = opts.extraOn !== false;
     const candidates = () => (opts.records ? opts.records() : App.Dados5e.visible(tab)).filter((r) => (!edOnly || App.Dados5e.matchesEdition(r, opts.edition)) && (!opts.filter || opts.filter(r)) && (!opts.extra || !extra || opts.extra.test(r)));
-    const sources = App.Dados5e.sourceControl(candidates, null, () => fill());
+    const editionInSource = tab === 'feats' || tab === 'spells';
+    const editionControl = () => h('label', { class: 'check-row', 'data-edition-filter': tab }, chk(edOnly, (v) => { edOnly = v; sources.refresh(); fill(); }), 'Só da edição ' + editionName(opts.edition));
+    const sources = App.Dados5e.sourceControl(candidates, null, () => fill(), { top: editionInSource && opts.edition ? editionControl : null });
     const off = App.Fontes.subscribe(() => { sources.refresh(); fill(); });
     const fill = () => {
       F5.closeSpellBook();
@@ -252,7 +260,8 @@ import { filterMagicTree } from '../src/domain/starting-equipment.mjs';
         const duplicate = tab === 'subclasses' && all.some((other) => other !== r && other.classId === r.classId && other.name === r.name && App.Dados5e.recordEdition(other) !== App.Dados5e.recordEdition(r));
         const item = h('button', { class: 'f5-pick-item', 'data-id': r.id, onclick: () => { close(); onPick(r); } },
           h('b', {}, r.name + (duplicate ? ' (' + App.Dados5e.editionShort(App.Dados5e.recordEdition(r)) + ')' : '')), h('small', { class: 'source-meta' }, SUB[tab]?.(r), sourceChip(r.source, { nested: true }) || (r.source === 'custom' ? 'Criado por você' : null)));
-        list.append(tab === 'spells' ? h('div', { class: 'f5-pick-spell' }, item, F5.spellBookButton(r)) : item);
+        const book = tab === 'spells' ? F5.spellBookButton(r) : tab === 'feats' ? F5.featBookButton(r) : tab === 'items' ? F5.itemBookButton(r) : null;
+        list.append(book ? h('div', { class: 'f5-pick-spell' }, item, book) : item);
       }
       if (L.length > 200) list.append(h('p', { class: 'hint' }, 'Mostrando 200 de ' + L.length + '. Digite mais para filtrar.'));
     };
@@ -261,7 +270,7 @@ import { filterMagicTree } from '../src/domain/starting-equipment.mjs';
       h('div', { class: 'win-body' },
         h('div', { class: 'a5-search-row' }, h('div', { class: 'search-box' }, ic('search'), h('input', { placeholder: 'Buscar…', 'data-f': 'f5-pick-q', oninput: (e) => { q = e.target.value; fill(); } })), sources.element),
         h('div', { class: 'row wrap f5-pick-opts' },
-          opts.edition ? h('label', { class: 'check-row' }, chk(edOnly, (v) => { edOnly = v; sources.refresh(); fill(); }), 'Só da edição ' + editionName(opts.edition)) : null,
+          opts.edition && !editionInSource ? editionControl() : null,
           opts.extra ? h('label', { class: 'check-row' }, chk(extra, (v) => { extra = v; sources.refresh(); fill(); }), opts.extra.label) : null),
         list));
     back.append(box);
@@ -324,7 +333,7 @@ import { filterMagicTree } from '../src/domain/starting-equipment.mjs';
           if (!root.children) { pick(root); return; }
           rootId = expanded ? '' : root.id; versionId = baseId = ''; fill();
         } }, h('b', {}, root.name), h('small', { class: 'source-meta' }, root.children ? (root.kind === 'group' ? 'Grupo' : 'Família') + ' · ' + root.children.length + ' opções' : SUB.items(root), sourceChip(root.source, { nested: true })));
-        return h('div', { class: 'f5-item-pick-row' }, row, expanded ? configuration(root) : null);
+        return h('div', { class: 'f5-item-pick-row' }, root.children ? row : h('div', { class: 'f5-pick-spell' }, row, F5.itemBookButton(opts.resolve(root.choice))), expanded ? configuration(root) : null);
       }));
       if (!roots.length) list.append(h('p', { class: 'empty' }, 'Nada encontrado.'));
       if (roots.length > 200) list.append(h('p', { class: 'hint' }, 'Mostrando 200 de ' + roots.length + '. Digite mais para filtrar.'));
